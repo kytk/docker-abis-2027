@@ -1,0 +1,17 @@
+# 26.12 の配布済みイメージに startup.sh の修正だけを重ねるための Dockerfile（LOG.md 19 章）。
+# 起動時の chown -R /home/brain/share が、share に DICOM などを置くと数分かかり、
+# HEALTHCHECK が unhealthy になってデスクトップが起動しなかった。
+# 本体の build/init/startup.sh も同じ内容に直してあるので、次のフルビルドでは不要。
+#
+# ビルドコンテキストは build/init（startup.sh だけを送る）:
+#
+#   docker build -t kytk/abis-2027:26.12 -f hotfix/Dockerfile.26.12-startup build/init
+#
+# FROM は heudiconv の hotfix を当てた後の 26.12（image ID cc89d840a44d）を digest で固定している。
+FROM kytk/abis-2027:26.12@sha256:ae2aceb6c19fe5604a6a26fb17b470e137cf146a2fbd2f8fb113289b2bd974d5
+
+# Replace startup.sh with the version that no longer runs "chown -R" on the share.
+COPY --chmod=755 startup.sh /usr/local/bin/startup.sh
+
+# Fail the build if a chown command is still there (comments mention it).
+RUN ! grep -Eq '^[[:space:]]*chown' /usr/local/bin/startup.sh

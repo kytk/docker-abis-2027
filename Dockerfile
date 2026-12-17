@@ -485,6 +485,16 @@ RUN sed -i 's|-d \$FSL_BIN/share/fsl/bin|-d $FSL_DIR/share/fsl/bin|' \
     grep -q 'if \[ -d \$FSL_DIR/share/fsl/bin \]' \
         /usr/local/freesurfer/8.2.0/FreeSurferEnv.sh
 
+# Disable the "Date" check in heudiconv 1.5.1 bids.py. It raises ValueError
+# whenever the sidecar json contains the string "Date"; anonymized DICOMs hit
+# it through DeidentificationMethodCodeSequence ("... Full Dates Option").
+# Patched in the final stage so the venv layer (~800 MB) stays cached.
+# grep fails the build if the upstream lines ever change.
+RUN bidspy=$(/home/brain/.venv/bin/python -c 'import heudiconv, os; print(os.path.join(os.path.dirname(heudiconv.__file__), "bids.py"))') && \
+    sed -i -E 's/^(\s+)(if "Date" in str\(json_\):)$/\1# \2/; s/^(\s+)(raise ValueError\("There must be no dates in .json sidecar"\))$/\1# \2/' "$bidspy" && \
+    grep -q '# if "Date" in str(json_):' "$bidspy" && \
+    /home/brain/.venv/bin/python -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$bidspy"
+
 # Set final permissions
 RUN chmod +x /usr/local/bin/entrypoint.sh && \
     chmod +x /usr/local/bin/startup.sh

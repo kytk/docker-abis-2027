@@ -1,0 +1,15 @@
+# 26.12 の配布済みイメージに heudiconv のパッチだけを重ねるための Dockerfile（LOG.md 18 章）。
+# 本体の Dockerfile をビルドし直すと ubuntu:24.04 の更新でキャッシュが全部外れ、
+# 受講者が約 18 GB を取り直すことになるため、既存イメージの上に 1 レイヤーだけ足す。
+# 本体の Dockerfile にも同じ RUN が入っているので、次のフルビルドでは不要。
+#
+#   docker build -t kytk/abis-2027:26.12 -f hotfix/Dockerfile.26.12-heudiconv hotfix
+#
+# FROM は修正前の 26.12（image ID 767a9605cee0）を digest で固定している。
+FROM kytk/abis-2027:26.12@sha256:940f35d83c0b2dda600c3279625b698f521ccc5972b59c4fbdb3de4bd74a9f71
+
+# Disable the "Date" check in heudiconv 1.5.1 bids.py (same as the main Dockerfile).
+RUN bidspy=$(/home/brain/.venv/bin/python -c 'import heudiconv, os; print(os.path.join(os.path.dirname(heudiconv.__file__), "bids.py"))') && \
+    sed -i -E 's/^(\s+)(if "Date" in str\(json_\):)$/\1# \2/; s/^(\s+)(raise ValueError\("There must be no dates in .json sidecar"\))$/\1# \2/' "$bidspy" && \
+    grep -q '# if "Date" in str(json_):' "$bidspy" && \
+    /home/brain/.venv/bin/python -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$bidspy"

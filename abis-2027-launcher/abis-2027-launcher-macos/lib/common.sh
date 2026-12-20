@@ -34,7 +34,7 @@ CONTAINER_SHARE="/home/brain/share"   # mount point inside the container
 # the port on this Mac can be changed, e.g. if 6080 is already taken.
 CONTAINER_PORT=6080
 HOST_PORT=6080
-SHM_SIZE="2g"                         # the 64MB default is too small for FSL/FreeSurfer
+SHM_SIZE="4g"                         # the 64MB default is too small; 4g leaves room for Python multiprocessing, browsers, MATLAB Runtime
 
 # The image is built for linux/amd64. On Apple Silicon this runs under
 # emulation (Rosetta); passing --platform explicitly avoids Docker's warning

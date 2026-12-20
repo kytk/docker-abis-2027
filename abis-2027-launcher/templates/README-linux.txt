@@ -1,0 +1,34 @@
+ABiS Lin4Neuro ランチャー (Linux)
+========================================
+
+  版       : @VERSION@
+  作成日時 : @BUILT@
+  イメージ : @IMAGE@
+
+■ 使い方 (端末で、このフォルダに移動してから実行します)
+
+  bash 0_Check_Environment.sh       講習の前に、PC が条件を満たしているか確認する
+  bash 1_Download_Image.sh          講習の前に、解析環境をダウンロードする (約 20 GB)
+  bash 2_Start_Lin4Neuro.sh [共有フォルダ]
+                                    講習のたびに、解析環境を起動する
+  bash 2_Start_Lin4Neuro_GPU.sh [共有フォルダ]
+                                    NVIDIA の GPU を使えるようにして起動する
+                                    (NVIDIA のドライバと NVIDIA Container Toolkit が必要)
+  bash 3_Stop_Lin4Neuro.sh          講習のたびに、解析環境を終了する
+
+  共有フォルダを省略すると、起動時に尋ねます。
+  Docker Engine (docker コマンド) があらかじめ必要です。
+  lib フォルダの中身は直接実行しないでください。
+
+■ ランチャーを新しくするには
+
+  入手したときと同じ 1 行のコマンドを、もう一度端末で実行してください。
+  ファイルが上書きされ、この README.txt の「版」が新しくなります。
+  公開されている最新の版は次のページで確認できます:
+  @URL@
+
+■ うまくいかないとき
+
+  bash 0_Check_Environment.sh を実行し、できあがった
+  abis_check_result.txt をチュートリアルのチャットに送ってください。
+  ランチャーの版もその中に書かれています。

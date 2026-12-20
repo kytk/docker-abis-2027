@@ -125,6 +125,11 @@
       `INSTALL_macos.md` のワンライナーで展開すると、`xattr -lr` が空で、
       `.command` が Gatekeeper の確認なしに動く。
 - [ ] Ubuntu で作った zip を Windows のワンライナーで展開し、`.bat` が動く。
+- [ ] `make_release.sh` で `abis-2027-launcher-linux.tar.gz` も作られ、3 つの
+      `VERSION.txt` の版が同じ。`publish_release.sh` が 3 つをアップロードし、
+      3 つの URL の sha256 を確認する。
+- [ ] `INSTALL_linux.md` のワンライナーで `~/abis-2027-launcher-linux` ができ、
+      `README.txt` が表示される。各スクリプトのタイトルに版が出る。
 
 - [ ] `./make_release.sh` で両方のアーカイブが作られ、それぞれの `VERSION.txt` に
       同じバージョンが入っている。公開後、同じ日に 2 回目を実行すると `.2` が付く。
@@ -192,6 +197,19 @@
       終了し（`docker desktop stop`、だめなら
       `osascript -e 'quit app id "com.docker.docker"'` にフォールバック）、
       「まだ動いています」ではなく「終了しました」と表示される。
+
+## Linux - GPU
+
+- [x] `2_Start_Lin4Neuro_GPU.sh`（Ubuntu 24.04、RTX 5060 Ti、NVIDIA Container Toolkit 1.20.3、
+      2026-12-20）: GPU の確認 → `--gpus all` 付きで起動 → コンテナ内の `nvidia-smi -L` で
+      GPU 名が出る。GPU ありのコンテナに `2_Start_Lin4Neuro.sh` で再接続すると
+      「GPU ありで起動されています」、GPU なしのコンテナに GPU 版で再接続すると
+      「GPU なしで起動されています … 3_Stop で終了してから」と出る。
+- [ ] NVIDIA ドライバがない PC で、GPU 版が「GPU ドライバが見つかりません」で止まる。
+- [ ] Container Toolkit がない（または Docker に未設定の）PC で、GPU 版が
+      インストール手順 / `nvidia-ctk runtime configure` を案内して止まる。
+- [ ] GPU 版で起動したコンテナで `eddy_cuda` や `bedpostx_gpu` が実際に GPU で動く
+      （RTX 50 系は FSL の CUDA ビルドが対応しているかも確認）。
 
 ## 両プラットフォーム共通
 

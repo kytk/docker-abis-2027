@@ -38,7 +38,7 @@ MRIcroGL / dcm2niix / AlizaMS / Python（nibabel, pydicom, nipype, heudiconv ほ
 docker run -d --rm \
   --name abis \
   --platform linux/amd64 \
-  --shm-size 2g \
+  --shm-size 4g \
   -v /path/to/share:/home/brain/share \
   -p 127.0.0.1:6080:6080 \
   kytk/abis-2027:26.12

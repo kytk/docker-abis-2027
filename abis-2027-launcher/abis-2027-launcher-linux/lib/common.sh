@@ -27,7 +27,7 @@ CONTAINER_NAME="abis"
 CONTAINER_SHARE="/home/brain/share"
 CONTAINER_PORT=6080
 HOST_PORT=6080
-SHM_SIZE="2g"
+SHM_SIZE="4g"                         # /dev/shm limit; only what is written uses memory
 CONTAINER_UID=1000                    # uid of "brain" in the image
 
 PLATFORM="linux/amd64"
@@ -409,6 +409,54 @@ open_lin4neuro() {
   else
     write_info "次の URL をブラウザで開いてください: $VNC_URL"
   fi
+}
+
+# =============================================================================
+# GPU (2_Start_Lin4Neuro_GPU.sh)
+# =============================================================================
+# The image has CUDA builds of FSL tools (eddy_cuda, bedpostx_gpu,
+# probtrackx2_gpu, xfibres_gpu, mmorf_cuda). "docker run --gpus all" lets the
+# NVIDIA Container Toolkit put the host driver's libcuda into the container,
+# which is all they need (checked 2026-12-20: eddy_cuda resolves libcuda.so.1).
+# FreeSurfer's PyTorch in the image is the CPU build (torch 2.1.2+cpu), so
+# SynthSeg / SynthMorph do not use the GPU.
+GPU_TOOLS_TEXT="eddy_cuda、bedpostx_gpu、probtrackx2_gpu (FSL)"
+NVIDIA_TOOLKIT_URL="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html"
+
+# Host side: the NVIDIA driver and the NVIDIA Container Toolkit. Explains
+# what is missing and returns 1 if either is.
+test_gpu_ready() {
+  if ! command -v nvidia-smi >/dev/null 2>&1 || ! nvidia-smi -L >/dev/null 2>&1; then
+    write_block "NVIDIA の GPU ドライバが見つかりません (nvidia-smi が動きません)。
+
+GPU を使うには、NVIDIA の GPU と、そのドライバが必要です。
+GPU を使わない場合は「2_Start_Lin4Neuro.sh」で起動してください。"
+    return 1
+  fi
+  if ! command -v nvidia-ctk >/dev/null 2>&1 && \
+     ! command -v nvidia-container-runtime-hook >/dev/null 2>&1; then
+    write_block "NVIDIA Container Toolkit がインストールされていません。
+
+Docker のコンテナから GPU を使うために必要です。次のページの手順で
+インストールしてから、もう一度実行してください:
+  ${NVIDIA_TOOLKIT_URL}
+(インストール後に: sudo nvidia-ctk runtime configure --runtime=docker
+                    sudo systemctl restart docker)
+
+GPU を使わない場合は「2_Start_Lin4Neuro.sh」で起動してください。"
+    return 1
+  fi
+  return 0
+}
+
+# GPUs as nvidia-smi names them, one per line, without the UUID.
+host_gpu_names() {
+  nvidia-smi -L 2>/dev/null | sed 's/ *(UUID:.*//'
+}
+
+# 0 if the running container was started with --gpus.
+container_has_gpu() {
+  docker inspect -f '{{json .HostConfig.DeviceRequests}}' "$CONTAINER_NAME" 2>/dev/null | grep -qi '"gpu"'
 }
 
 show_container_log() {

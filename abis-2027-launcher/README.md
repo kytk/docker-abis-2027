@@ -8,9 +8,10 @@ differently on each platform: `4_Configure_WSL` on Windows,
 `4_Configure_Docker` on macOS (see below).
 
 **Distribution.** The launchers are developed here but distributed from
-<https://github.com/kytk/abis-web-2027>: the two archives are attached to a
-GitHub Release of that repository, and participants fetch them with the
-one-liners in `INSTALL_macos.md` / `INSTALL_windows.md`:
+<https://github.com/kytk/abis-web-2027>: the three archives (macOS, Linux,
+Windows) are attached to a GitHub Release of that repository, and
+participants fetch them with the one-liners in `INSTALL_macos.md` /
+`INSTALL_linux.md` / `INSTALL_windows.md`:
 
 | Platform | URL |
 |---|---|
@@ -156,7 +157,7 @@ To edit a `.bat`, convert to UTF-8 first and convert back afterwards:
    (`ImageSizeText` / `IMAGE_SIZE_TEXT`, `ImageTimeText` / `IMAGE_TIME_TEXT`).
    For `26.12` these are "about 20 GB" (measured: 18.3 GB compressed) and
    "40-60 minutes"; re-measure if the image is rebuilt.
-4. Build both archives with one version number. This normally runs on
+4. Build the three archives with one version number. This normally runs on
    Ubuntu (since 2026-12-20); a Mac works too. The platform differences
    (`cp`, `tar`, the attribute check) are in `release_common.sh`. Ubuntu needs
    `sudo apt install git curl zip unzip xxd libarchive-tools` (bsdtar is in
@@ -171,8 +172,12 @@ To edit a `.bat`, convert to UTF-8 first and convert back afterwards:
    date already exists on `kytk/abis-web-2027`, `.2`, `.3`, ... is appended.
    The script asks before building when the launcher folder has
    uncommitted changes (commit first, so that the commit recorded in
-   `VERSION.txt` describes the archive). It then runs the two archive scripts
-   described below, which can also be run on their own.
+   `VERSION.txt` describes the archive). It then runs the three archive
+   scripts (`make_macos_tarball.sh`, `make_linux_tarball.sh`,
+   `make_windows_zip.sh`), which can also be run on their own. The two tar.gz
+   archives share `release_build_tgz` in `release_common.sh`; the Linux one
+   has owner and group `root:0` and no `.command` files, and is otherwise
+   built like the macOS one.
 
    Each archive gets two generated files, written only into the staging copy
    (never into the source folder) by `release_common.sh`:
@@ -188,7 +193,7 @@ To edit a `.bat`, convert to UTF-8 first and convert back afterwards:
      `@URL@` are filled in). UTF-8 + LF on macOS; UTF-8 with BOM + CRLF on
      Windows, like the scripts.
 
-   The two archives are packed **differently on purpose**, so that each platform's way of
+   The macOS and Windows archives are packed **differently on purpose**, so that each platform's way of
    extracting produces exactly one `abis-2027-launcher-*` folder and nothing
    nested inside it. Both are uploaded as GitHub Release assets of
    `kytk/abis-web-2027` (step 5); the one-liners in `INSTALL_*.md` use
@@ -256,13 +261,13 @@ To edit a `.bat`, convert to UTF-8 first and convert back afterwards:
    ./publish_release.sh --replace   # overwrite the files of that release
    ```
 
-   The version is read from `VERSION.txt` inside the two archives - never
-   typed in - and the script stops if the two disagree, if the release
+   The version is read from `VERSION.txt` inside the three archives - never
+   typed in - and the script stops if they disagree, if the release
    already exists (unless `--replace`), or if `gh` is missing or logged out.
-   It shows the tag, commit, image and sha256 of both files and asks before
+   It shows the tag, commit, image and sha256 of all three files and asks before
    publishing. The release is created with `--latest`: `releases/latest`
    resolves only to the newest release that is neither a draft nor a
-   pre-release. Afterwards it downloads both files through the URLs in
+   pre-release. Afterwards it downloads all three files through the URLs in
    `INSTALL_*.md` and compares the checksums (with `--replace`, through the
    release's own tag URL, since it may not be the latest).
 
@@ -272,7 +277,8 @@ To edit a `.bat`, convert to UTF-8 first and convert back afterwards:
 ## Linux
 
 `abis-2027-launcher-linux/` has the same steps as `0`-`3` as plain `.sh`
-files run from a terminal (`bash 2_Start_Lin4Neuro.sh [share-folder]`). It is
+files run from a terminal (`bash 2_Start_Lin4Neuro.sh [share-folder]`), plus
+`2_Start_Lin4Neuro_GPU.sh` (below). It is
 terminal-only: questions are `[y/N]`, and the share folder is an argument or
 typed in (Tab completion, an absent folder can be created). It assumes Docker
 Engine installed natively (Docker Desktop for Linux is only noted in the
@@ -293,17 +299,35 @@ host files. Hence `2_Start_Lin4Neuro` refuses `/`, `$HOME` and system folders
 as share folder, and asks before continuing when the user's uid is not 1000
 (also reported by `0_Check_Environment`).
 
-There is no release tooling for Linux: none of the problems the macOS and
-Windows archives work around (quarantine, Mark of the Web, encodings) exist
-there. Without `VERSION.txt` the version shows as `dev`. Pack it, if needed,
-with `tar czf abis-2027-launcher-linux.tar.gz --exclude=abis_check_result.txt
-abis-2027-launcher-linux`.
+**GPU.** `2_Start_Lin4Neuro_GPU.sh` runs the same `lib/start_lin4neuro.sh`
+with `ABIS_GPU=1`, which adds `--gpus all` to `docker run`. Before starting
+it checks the host: `nvidia-smi -L` must work, and `nvidia-ctk` or
+`nvidia-container-runtime-hook` (NVIDIA Container Toolkit) must exist;
+otherwise it explains what to install and stops. A `docker run` failure in
+GPU mode points to `nvidia-ctk runtime configure --runtime=docker`. After the
+desktop is up it runs `nvidia-smi -L` inside the container and reports the
+GPU or warns. The GPU is fixed when the container is created, so reconnecting
+to a running container warns when the mode differs (`HostConfig.DeviceRequests`).
+In the image the CUDA builds of FSL use it (`eddy_cuda`, `bedpostx_gpu`,
+`probtrackx2_gpu`, `xfibres_gpu`, `mmorf_cuda`; `eddy_cuda` resolves the
+host's `libcuda.so.1`); FreeSurfer's PyTorch is the CPU build
+(`torch 2.1.2+cpu`), so SynthSeg / SynthMorph do not. Checked on Ubuntu 24.04
+with an RTX 5060 Ti and NVIDIA Container Toolkit 1.20.3 on 2026-12-20.
+
+**Release.** `make_release.sh` builds `abis-2027-launcher-linux.tar.gz` with
+the other two (`make_linux_tarball.sh`), with `VERSION.txt` and a Japanese
+`README.txt` (`templates/README-linux.txt`); participants install with the
+one-liner in `INSTALL_linux.md`. None of the problems the macOS and Windows
+archives work around (quarantine, Mark of the Web, encodings) exist on Linux;
+it is built the same way for the version stamp, fixed modes and a clean
+copy.
 
 ## Files
 
 ```
-make_release.sh          build both archives with one version (Ubuntu or Mac)
+make_release.sh          build the three archives with one version (Ubuntu or Mac)
 make_macos_tarball.sh    build the macOS archive (called by make_release.sh)
+make_linux_tarball.sh    build the Linux archive (called by make_release.sh)
 make_windows_zip.sh      build the Windows archive (called by make_release.sh)
 publish_release.sh       publish them as a release of kytk/abis-web-2027
 release_common.sh        version and VERSION.txt / README.txt generation

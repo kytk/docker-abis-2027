@@ -1,13 +1,22 @@
 #!/bin/bash
 # start_lin4neuro.sh - Start the ABiS Lin4Neuro container and open it in a browser.
 # Usage: 2_Start_Lin4Neuro.sh [share-folder]
+#        2_Start_Lin4Neuro_GPU.sh [share-folder]   (sets ABIS_GPU=1)
 # A fresh container is created each time (--rm); all work must be saved in the
 # share folder, which is given again on every start.
 
 # shellcheck source=common.sh
 . "$(dirname "$0")/common.sh"
 
-write_title "ABiS Lin4Neuro - 起動"
+# GPU mode: "--gpus all" is added to docker run. Set by 2_Start_Lin4Neuro_GPU.sh.
+GPU_MODE="false"
+[ "${ABIS_GPU:-0}" = "1" ] && GPU_MODE="true"
+
+if [ "$GPU_MODE" = "true" ]; then
+  write_title "ABiS Lin4Neuro - 起動 (GPU)"
+else
+  write_title "ABiS Lin4Neuro - 起動"
+fi
 
 # ---------------------------------------------------------------------------
 # [1] Docker engine
@@ -15,6 +24,14 @@ write_title "ABiS Lin4Neuro - 起動"
 write_step "Docker を確認しています..."
 if ! confirm_docker_ready; then
   finish "Docker の準備ができていません。上のメッセージをご確認ください。" 1
+fi
+
+if [ "$GPU_MODE" = "true" ]; then
+  write_step "GPU を確認しています..."
+  if ! test_gpu_ready; then
+    finish "GPU を使う準備ができていません。" 1
+  fi
+  host_gpu_names | while IFS= read -r g; do write_ok "$g"; done
 fi
 
 # ---------------------------------------------------------------------------
@@ -39,6 +56,14 @@ STATE="$(get_container_state)"
 if [ "$STATE" = "running" ]; then
   write_ok "Lin4Neuro はすでに起動しています。接続し直します。"
   write_info "別の共有フォルダを使いたい場合は、先に「3_Stop_Lin4Neuro.sh」を実行してください。"
+  # The GPU is fixed when the container is created; reconnecting cannot add
+  # or remove it.
+  if [ "$GPU_MODE" = "true" ] && ! container_has_gpu; then
+    write_warn "起動中の Lin4Neuro は GPU なしで起動されています。GPU を使うには、"
+    write_warn "「3_Stop_Lin4Neuro.sh」で終了してから、もう一度このスクリプトを実行してください。"
+  elif [ "$GPU_MODE" = "false" ] && container_has_gpu; then
+    write_info "起動中の Lin4Neuro は GPU ありで起動されています (そのまま使えます)。"
+  fi
   if ! wait_for_healthy; then
     show_container_log
     finish "デスクトップが応答しません。「3_Stop_Lin4Neuro.sh」を実行してから起動し直してください。" 1
@@ -77,23 +102,38 @@ write_ok "共有フォルダ: $SHARE_PATH"
 # ---------------------------------------------------------------------------
 write_step "Lin4Neuro を起動しています..."
 
-printf '\n%s    docker run -d --rm --name %s --platform %s --shm-size %s -v "%s:%s" -p 127.0.0.1:%s:%s %s%s\n\n' \
-  "$C_GRAY" "$CONTAINER_NAME" "$PLATFORM" "$SHM_SIZE" "$SHARE_PATH" "$CONTAINER_SHARE" \
-  "$HOST_PORT" "$CONTAINER_PORT" "$IMAGE_NAME" "$C_OFF"
+GPU_ARGS=()
+[ "$GPU_MODE" = "true" ] && GPU_ARGS=(--gpus all)
+
+printf '\n%s    docker run -d --rm --name %s --platform %s --shm-size %s %s-v "%s:%s" -p 127.0.0.1:%s:%s %s%s\n\n' \
+  "$C_GRAY" "$CONTAINER_NAME" "$PLATFORM" "$SHM_SIZE" "${GPU_ARGS[*]:+${GPU_ARGS[*]} }" \
+  "$SHARE_PATH" "$CONTAINER_SHARE" "$HOST_PORT" "$CONTAINER_PORT" "$IMAGE_NAME" "$C_OFF"
 
 if ! docker run -d --rm \
       --name "$CONTAINER_NAME" \
       --platform "$PLATFORM" \
       --shm-size "$SHM_SIZE" \
+      ${GPU_ARGS[@]+"${GPU_ARGS[@]}"} \
       -v "${SHARE_PATH}:${CONTAINER_SHARE}" \
       -p "127.0.0.1:${HOST_PORT}:${CONTAINER_PORT}" \
       "$IMAGE_NAME" >/dev/null; then
-  write_block "Lin4Neuro を起動できませんでした。上のエラーメッセージをご確認ください。
+  if [ "$GPU_MODE" = "true" ]; then
+    write_block "Lin4Neuro を GPU ありで起動できませんでした。上のエラーメッセージをご確認ください。
+
+「could not select device driver」と出ている場合は、NVIDIA Container Toolkit が
+Docker に設定されていません。次を実行してから、もう一度お試しください:
+  sudo nvidia-ctk runtime configure --runtime=docker
+  sudo systemctl restart docker
+
+GPU を使わない場合は「2_Start_Lin4Neuro.sh」で起動してください。"
+  else
+    write_block "Lin4Neuro を起動できませんでした。上のエラーメッセージをご確認ください。
 
 よくある原因:
   - ポート ${HOST_PORT} を別のプログラムが使っている
   - ディスクの空き容量が足りない
   - 外付けドライブが取り外されている"
+  fi
   finish "docker run に失敗しました。" 1
 fi
 write_ok "コンテナを起動しました。"
@@ -116,6 +156,16 @@ open_lin4neuro
 printf '\n'
 write_ok "Lin4Neuro の準備ができました。"
 write_info "共有フォルダは Lin4Neuro の中では ${CONTAINER_SHARE} です。"
+if [ "$GPU_MODE" = "true" ]; then
+  # The container is up, so the GPU really reached it if nvidia-smi works there.
+  if CONTAINER_GPUS="$(docker exec "$CONTAINER_NAME" nvidia-smi -L 2>/dev/null)" && [ -n "$CONTAINER_GPUS" ]; then
+    write_ok "Lin4Neuro の中から GPU が見えています:"
+    printf '%s\n' "$CONTAINER_GPUS" | sed 's/ *(UUID:.*//' | while IFS= read -r g; do write_info "  $g"; done
+    write_info "GPU を使うコマンド: ${GPU_TOOLS_TEXT}"
+  else
+    write_warn "Lin4Neuro の中から GPU が見えません (nvidia-smi が動きません)。GPU なしで動作しています。"
+  fi
+fi
 write_warn "作業したファイルは必ず共有フォルダの中に保存してください。"
 write_warn "ブラウザを閉じても Lin4Neuro は止まりません。終了するときは「3_Stop_Lin4Neuro.sh」を実行してください。"
 finish "" 0

@@ -17,7 +17,7 @@
 # VERSION.txt and README.txt are generated into the archive (see
 # release_common.sh); they are never written into the source folder.
 #
-# Normally run through make_release.sh, which builds both archives with the
+# Normally run through make_release.sh, which builds all archives with the
 # same version. Run on Ubuntu or a Mac, from anywhere:  ./make_windows_zip.sh
 # (On Ubuntu bsdtar is needed: sudo apt install libarchive-tools)
 

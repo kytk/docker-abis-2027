@@ -19,6 +19,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/release_common.sh"
 
 MAC="$HERE/abis-2027-launcher-macos.tar.gz"
+LIN="$HERE/abis-2027-launcher-linux.tar.gz"
 WIN="$HERE/abis-2027-launcher-windows.zip"
 
 REPLACE=false
@@ -33,13 +34,18 @@ esac
 command -v gh >/dev/null 2>&1 || release_fail "gh is not installed (https://cli.github.com/)"
 gh auth status >/dev/null 2>&1 || release_fail "gh is not logged in - run: gh auth login"
 [ -f "$MAC" ] || release_fail "not found: $MAC - run ./make_release.sh first"
+[ -f "$LIN" ] || release_fail "not found: $LIN - run ./make_release.sh first"
 [ -f "$WIN" ] || release_fail "not found: $WIN - run ./make_release.sh first"
 
 V_MAC="$(tar -xzOf "$MAC" abis-2027-launcher-macos/VERSION.txt 2>/dev/null | release_read_version)"
+V_LIN="$(tar -xzOf "$LIN" abis-2027-launcher-linux/VERSION.txt 2>/dev/null | release_read_version)"
 V_WIN="$(unzip -p "$WIN" VERSION.txt 2>/dev/null | release_read_version)"
 [ -n "$V_MAC" ] || release_fail "no VERSION.txt in $MAC - rebuild with ./make_release.sh"
+[ -n "$V_LIN" ] || release_fail "no VERSION.txt in $LIN - rebuild with ./make_release.sh"
 [ -n "$V_WIN" ] || release_fail "no VERSION.txt in $WIN - rebuild with ./make_release.sh"
-[ "$V_MAC" = "$V_WIN" ] || release_fail "versions differ: macOS $V_MAC, Windows $V_WIN - rebuild both with ./make_release.sh"
+if [ "$V_MAC" != "$V_WIN" ] || [ "$V_MAC" != "$V_LIN" ]; then
+    release_fail "versions differ: macOS $V_MAC, Linux $V_LIN, Windows $V_WIN - rebuild all with ./make_release.sh"
+fi
 
 VERSION="$V_MAC"
 TAG="launcher-$VERSION"
@@ -47,6 +53,7 @@ INFO="$(tar -xzOf "$MAC" abis-2027-launcher-macos/VERSION.txt)"
 COMMIT="$(printf '%s\n' "$INFO" | sed -n 's/^commit:[[:space:]]*//p')"
 IMAGE="$(printf '%s\n' "$INFO" | sed -n 's/^image:[[:space:]]*//p')"
 SHA_MAC="$(release_sha256 "$MAC")"
+SHA_LIN="$(release_sha256 "$LIN")"
 SHA_WIN="$(release_sha256 "$WIN")"
 
 if gh release view "$TAG" -R "$RELEASE_REPO" >/dev/null 2>&1; then
@@ -66,6 +73,7 @@ Commit     : $COMMIT
 Image      : $IMAGE
 Files      :
     abis-2027-launcher-macos.tar.gz   $SHA_MAC
+    abis-2027-launcher-linux.tar.gz   $SHA_LIN
     abis-2027-launcher-windows.zip    $SHA_WIN
 
 EOF
@@ -77,7 +85,7 @@ case "$reply" in [yY]*) ;; *) echo "Cancelled."; exit 1 ;; esac
 # --- publish -------------------------------------------------------------------
 
 if $REPLACE; then
-    gh release upload "$TAG" "$MAC" "$WIN" --clobber -R "$RELEASE_REPO"
+    gh release upload "$TAG" "$MAC" "$LIN" "$WIN" --clobber -R "$RELEASE_REPO"
 else
     NOTES="ABiS 2027 Lin4Neuro launcher $VERSION
 
@@ -87,12 +95,13 @@ else
 | file | sha256 |
 |---|---|
 | abis-2027-launcher-macos.tar.gz | \`$SHA_MAC\` |
+| abis-2027-launcher-linux.tar.gz | \`$SHA_LIN\` |
 | abis-2027-launcher-windows.zip | \`$SHA_WIN\` |
 
 Install / update: run the one-line command from the tutorial instructions again."
     # --latest: releases/latest/download/... (the URL in INSTALL_*.md) only
     # follows the newest release that is neither a draft nor a pre-release.
-    gh release create "$TAG" "$MAC" "$WIN" -R "$RELEASE_REPO" \
+    gh release create "$TAG" "$MAC" "$LIN" "$WIN" -R "$RELEASE_REPO" \
         --title "Launcher $VERSION" --notes "$NOTES" --latest
 fi
 
@@ -108,7 +117,7 @@ echo "Checking the download URLs..."
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 ok=true
-for pair in "abis-2027-launcher-macos.tar.gz:$SHA_MAC" "abis-2027-launcher-windows.zip:$SHA_WIN"; do
+for pair in "abis-2027-launcher-macos.tar.gz:$SHA_MAC" "abis-2027-launcher-linux.tar.gz:$SHA_LIN" "abis-2027-launcher-windows.zip:$SHA_WIN"; do
     file="${pair%%:*}"; want="${pair#*:}"
     url="$BASE/$file"
     got=""

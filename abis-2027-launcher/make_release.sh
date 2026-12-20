@@ -1,5 +1,6 @@
 #!/bin/bash
-# make_release.sh - Build both launcher archives with one version number.
+# make_release.sh - Build the three launcher archives (macOS, Linux, Windows)
+# with one version number.
 #
 #   ./make_release.sh              version = today (YYYY.MM.DD), or .2, .3, ...
 #                                  if that is already released
@@ -80,6 +81,9 @@ echo "=== macOS ================================================================
 # Called through bash: Dropbox can drop the executable bit.
 /bin/bash "$HERE/make_macos_tarball.sh"
 echo
+echo "=== Linux ======================================================================"
+/bin/bash "$HERE/make_linux_tarball.sh"
+echo
 echo "=== Windows ===================================================================="
 /bin/bash "$HERE/make_windows_zip.sh"
 echo
@@ -87,9 +91,10 @@ echo
 cat <<EOF
 Built launcher $RELEASE_VERSION:
     $HERE/abis-2027-launcher-macos.tar.gz
+    $HERE/abis-2027-launcher-linux.tar.gz
     $HERE/abis-2027-launcher-windows.zip
 
 Next:
-    1. Test both archives (TESTING.md).
+    1. Test the archives (TESTING.md).
     2. ./publish_release.sh
 EOF

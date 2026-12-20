@@ -3,7 +3,8 @@
 //   osascript -l JavaScript docker_settings.js get <file> <Key>...
 //       prints "Key=value" per key ("Key=" if the key is absent)
 //   osascript -l JavaScript docker_settings.js set <file> <Key=value>...
-//       value: an integer, true or false; "Key=" removes the key
+//       value: an integer, true, false or a plain word such as grpcfuse
+//       (letters, digits, - and _); "Key=" removes the key
 //
 // JavaScript for Automation (osascript -l JavaScript) ships with every macOS,
 // so editing the JSON needs neither jq nor python3 (which is not there without
@@ -17,6 +18,8 @@ function parseValue(text) {
     if (text === 'true') return true;
     if (text === 'false') return false;
     if (/^-?\d+$/.test(text)) return parseInt(text, 10);
+    // Plain words are stored as strings, e.g. FileSharingTypeMac=grpcfuse.
+    if (/^[A-Za-z][A-Za-z0-9_-]*$/.test(text)) return text;
     throw new Error('unsupported value: ' + text);
 }
 

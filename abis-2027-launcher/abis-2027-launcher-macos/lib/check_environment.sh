@@ -84,6 +84,31 @@ fi
 add_line ""
 
 # ---------------------------------------------------------------------------
+# External drives (the share folder is often put on one for the large data)
+# ---------------------------------------------------------------------------
+# Only a warning: exFAT works on some Macs and fails on others (2026-12-20),
+# and a drive listed here may not be meant for the share folder at all.
+add_line "[外付けドライブ]"
+EXT_FOUND=0
+for VOL in /Volumes/*; do
+  [ -d "$VOL" ] || continue
+  [ -L "$VOL" ] && continue   # "Macintosh HD" is a symlink to /
+  EXT_FOUND=1
+  VOL_NAME="${VOL#/Volumes/}"
+  VOL_FS="$(volume_fs_type "$VOL")"
+  if [ -z "$VOL_FS" ]; then
+    add_line "  ${VOL_NAME} : 形式を判定できませんでした"
+  else
+    add_line "  ${VOL_NAME} : $(fs_type_label "$VOL_FS")"
+    if ! fs_type_supported "$VOL_FS"; then
+      add_warning "外付けドライブ「${VOL_NAME}」は $(fs_type_label "$VOL_FS") 形式です。共有フォルダに使う場合、macOS 26.6 以降では解析中にファイルが作れない・上書きできないことがあります。問題が出たら「4_Configure_Docker」でファイル共有を gRPC FUSE に切り替えてください (または APFS 形式に初期化)。"
+    fi
+  fi
+done
+[ "$EXT_FOUND" -eq 1 ] || add_line "  (接続されていません)"
+add_line ""
+
+# ---------------------------------------------------------------------------
 # Docker Desktop
 # ---------------------------------------------------------------------------
 add_line "[Docker]"

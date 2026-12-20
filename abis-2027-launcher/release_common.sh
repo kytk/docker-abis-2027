@@ -83,6 +83,45 @@ release_read_version() {
     sed -n 's/^version:[[:space:]]*//p' | tr -d '\r' | head -1
 }
 
+# --- platform tools ----------------------------------------------------------
+# The release scripts run on Ubuntu (GNU cp/tar, the usual place since
+# 2026-12-20) or on a Mac (BSD cp/tar). Everything platform-specific is here.
+
+release_is_mac() { [ "$(uname)" = Darwin ]; }
+
+# Fail early, with the package to install, if a tool is missing.
+release_require_tools() {
+    local t missing=""
+    for t in git curl zip unzip iconv xxd "$(release_bsdtar_cmd)"; do
+        command -v "$t" >/dev/null 2>&1 || missing="$missing $t"
+    done
+    [ -z "$missing" ] && return 0
+    if release_is_mac; then
+        release_fail "missing:$missing"
+    fi
+    # bsdtar is in libarchive-tools, xxd in xxd (older Ubuntu: vim-common).
+    release_fail "missing:$missing - on Ubuntu: sudo apt install git curl zip unzip xxd libarchive-tools"
+}
+
+# bsdtar: the same libarchive as tar.exe on Windows, used to check that the
+# zip extracts as it will for participants. It is "tar" on a Mac.
+release_bsdtar_cmd() {
+    if release_is_mac; then printf 'tar'; else printf 'bsdtar'; fi
+}
+
+# Copy folder <src> to <dst> keeping modes and mtimes but no extended
+# attributes: this folder lives in Dropbox, which tags every file
+# (com.dropbox.attrs / user.com.dropbox.attrs). BSD cp needs -X for that;
+# GNU cp copies xattrs only when asked (--preserve=xattr), so plain
+# --preserve=mode,timestamps leaves them behind.
+release_copy_tree() {
+    if release_is_mac; then
+        cp -RXp "$1" "$2"
+    else
+        cp -R --preserve=mode,timestamps "$1" "$2"
+    fi
+}
+
 release_sha256() {
     if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1"; else sha256sum "$1"; fi | cut -d' ' -f1
 }

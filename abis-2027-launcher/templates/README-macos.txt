@@ -12,8 +12,10 @@ ABiS Lin4Neuro ランチャー (macOS)
   2_Start_Lin4Neuro.command    講習のたびに、解析環境を起動する
   3_Stop_Lin4Neuro.command     講習のたびに、解析環境を終了する
   4_Configure_Docker.command   環境チェックで「メモリが足りない」「Rosetta が
-                               使われていない」と出たときに、Docker の設定を
-                               変更する (もう一度実行すると元に戻せます)
+                               使われていない」と出たときや、exFAT の外付け
+                               ドライブでファイルが作れないときに、Docker の
+                               設定を項目ごとに変更する (変更した項目は、もう
+                               一度実行すると 1 つずつ元に戻せます)
 
   lib フォルダの中身は直接開かないでください。
 

@@ -27,7 +27,7 @@ assets are. See "Before distributing" step 5.
 | `2_Start_Lin4Neuro` | every session | Docker check -> image check -> share folder dialog -> `docker run --rm` -> wait for HEALTHCHECK -> open noVNC. |
 | `3_Stop_Lin4Neuro` | every session | `docker stop` (the container is removed by `--rm`), then offers to quit Docker Desktop. |
 | `4_Configure_WSL` (Windows) | when `0_Check_Environment` says the memory is too small | Shows `%USERPROFILE%\.wslconfig`, sets `memory` / `swap` in `[wsl2]`, restarts WSL. Run again to undo. |
-| `4_Configure_Docker` (macOS) | when `0_Check_Environment` says the memory is too small or Rosetta is off | Sets `MemoryMiB`, `SwapMiB` and (Apple Silicon) `UseVirtualizationFrameworkRosetta` in Docker Desktop's `settings-store.json`, restarting Docker Desktop. Run again to undo. |
+| `4_Configure_Docker` (macOS) | when `0_Check_Environment` says the memory is too small or Rosetta is off, or an exFAT share folder gives write errors | Lists `MemoryMiB`, `SwapMiB`, (Apple Silicon) `UseVirtualizationFrameworkRosetta` and `FileSharingTypeMac` = `grpcfuse` in a multi-select list; the participant picks which to change (the recommended ones are preselected, gRPC FUSE never), and Docker Desktop's `settings-store.json` is edited and Docker Desktop restarted. An item changed before is offered as "undo" instead, one by one. |
 
 ## Design decisions
 
@@ -83,8 +83,17 @@ assets are. See "Before distributing" step 5.
   `MemoryMiB` = the same target as on Windows, `SwapMiB` = 4096
   if smaller, and on Apple Silicon `UseVirtualizationFrameworkRosetta` =
   true - only when `UseVirtualizationFramework` is not false and Rosetta 2 is
-  installed (`pgrep oahd`). This is an internal file, not a documented
-  interface, hence:
+  installed (`pgrep oahd`). `FileSharingTypeMac` = `grpcfuse` (default
+  `virtiofs`; key checked on a real Mac on 2026-12-20) is always offered but
+  never preselected: it is for participants whose exFAT share folder gives
+  write errors (on macOS 26.6 and later, VirtioFS cannot open an existing
+  file on exFAT for writing - `../LOG.md` section 20); connected exFAT drives
+  are named next to it. Items are chosen in an AppleScript `choose from list`
+  (multiple selections). The value a key had before its first change is kept
+  as a `Key=value` line in `~/.abis-docker-settings` (`Key=` if absent); an
+  item with a saved line is offered as an undo, which restores the value and
+  drops the line, and the file is removed with its last line. This is an
+  internal file, not a documented interface, hence:
   - only those keys are touched; the JSON is edited with
     `lib/docker_settings.js` through `osascript -l JavaScript` (part of every
     macOS - no jq or python3 needed), which keeps every other key and writes
@@ -147,7 +156,11 @@ To edit a `.bat`, convert to UTF-8 first and convert back afterwards:
    (`ImageSizeText` / `IMAGE_SIZE_TEXT`, `ImageTimeText` / `IMAGE_TIME_TEXT`).
    For `26.12` these are "about 20 GB" (measured: 18.3 GB compressed) and
    "40-60 minutes"; re-measure if the image is rebuilt.
-4. Build both archives on a Mac, with one version number:
+4. Build both archives with one version number. This normally runs on
+   Ubuntu (since 2026-12-20); a Mac works too. The platform differences
+   (`cp`, `tar`, the attribute check) are in `release_common.sh`. Ubuntu needs
+   `sudo apt install git curl zip unzip xxd libarchive-tools` (bsdtar is in
+   `libarchive-tools`); the script lists anything missing:
 
    ```
    ./make_release.sh                # version = today, YYYY.MM.DD
@@ -212,7 +225,7 @@ To edit a `.bat`, convert to UTF-8 first and convert back afterwards:
      separately - on macOS 15 only through System Settings -> Privacy &
      Security -> "Open Anyway". `curl` and `tar` set no quarantine, so
      participants install with the one-liner in `INSTALL_macos.md` and nothing
-     is ever blocked. Build the archive on a Mac with:
+     is ever blocked. Build the archive (Ubuntu or Mac) with:
 
      ```
      ./make_macos_tarball.sh
@@ -222,7 +235,12 @@ To edit a `.bat`, convert to UTF-8 first and convert back afterwards:
      otherwise pack them as `._*` entries - including `com.dropbox.attrs` from
      this Dropbox folder, or a quarantine flag if one is present), drops
      `.DS_Store` and `abis_check_result.txt`, sets scripts to 755, and verifies
-     the result.
+     the result. On a Mac it packs with BSD `tar --no-mac-metadata --no-xattrs`
+     and checks the extracted files with `xattr -lr`. On Ubuntu it packs with
+     GNU `tar --format=ustar` (owner `root:0`, group `wheel:0`), a format with
+     no room for attributes, and checks that the archive has no pax headers.
+     A build on Ubuntu was compared with the last Mac build: same entries,
+     modes and owners.
 
    `zip` adds to an existing archive instead of replacing it, so delete the old
    `.zip` first. The Windows zip must not contain `abis_check_result.txt`
@@ -284,7 +302,7 @@ abis-2027-launcher-linux`.
 ## Files
 
 ```
-make_release.sh          build both archives with one version (Mac)
+make_release.sh          build both archives with one version (Ubuntu or Mac)
 make_macos_tarball.sh    build the macOS archive (called by make_release.sh)
 make_windows_zip.sh      build the Windows archive (called by make_release.sh)
 publish_release.sh       publish them as a release of kytk/abis-web-2027

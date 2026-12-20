@@ -6,8 +6,9 @@
 #   ./make_release.sh 2026.10.13.2 version given explicitly
 #
 # Then test the archives (TESTING.md) and publish them with
-# ./publish_release.sh. Run on a Mac: the archive scripts use BSD cp/tar and
-# xattr.
+# ./publish_release.sh. Runs on Ubuntu (the usual place) or on a Mac; the
+# platform differences are in release_common.sh. On Ubuntu bsdtar is needed
+# to check the zip: sudo apt install libarchive-tools
 
 set -euo pipefail
 
@@ -15,7 +16,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=release_common.sh
 . "$HERE/release_common.sh"
 
-[ "$(uname)" = Darwin ] || release_fail "run this on a Mac (the archive scripts need BSD cp/tar and xattr)"
+release_require_tools
 
 # --- version -----------------------------------------------------------------
 

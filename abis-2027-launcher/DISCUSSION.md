@@ -61,7 +61,7 @@ Docker + noVNC で提供している Lin4Neuro コンテナ（ABiS チュート�
 - Windows で **exFAT** の外付けドライブを使うと、`brain` ユーザーで共有できず `/root/share` にする必要があった
 - exFAT は POSIX の所有者・パーミッションを保存できないため、と考えられる
 - **Windows では NTFS にすれば `/home/brain/share` で動作することを確認済み**
-- macOS は exFAT でも問題なし
+- macOS は exFAT でも問題なし（→ 2026-12-20: 一部の Mac でファイル作成が断続的に失敗する。`LOG.md` §20）
 - **NTFS 化により `--privileged` も不要になることを確認済み**
   - `--privileged` は「外付けディスクアクセスのため」ではなく、exFAT のパーミッション問題への対症療法だった
 
@@ -72,7 +72,7 @@ Docker + noVNC で提供している Lin4Neuro コンテナ（ABiS チュート�
 | 項目 | 変更前 | 変更後 |
 |---|---|---|
 | マウント先 | Win `/root/share` / mac `/home/brain/share` | `/home/brain/share` に統一 |
-| フォーマット | 指定なし | Windows は NTFS 必須、macOS は exFAT 可 |
+| フォーマット | 指定なし | Windows は NTFS 必須、macOS は exFAT 可（→ 2026-12-20: exFAT で失敗する Mac がある。制限はせず、問題が出たら gRPC FUSE に切り替え（または APFS に初期化）。`LOG.md` §20） |
 | `--privileged` | Windows のみ付与 | 不要 |
 | ポート | `6080:6080` | `127.0.0.1:6080:6080` |
 | `shm-size` | macOS では未適用 | CLI 統一で全 OS に適用 |

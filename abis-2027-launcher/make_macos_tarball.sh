@@ -7,13 +7,14 @@
 # extended attributes. macOS tar stores them by default (as ._* entries), and
 # this folder lives in Dropbox, which tags every file with com.dropbox.attrs.
 # The files are therefore copied without attributes into a staging directory,
-# given fixed permissions and packed from there.
+# given fixed permissions and packed from there. On Ubuntu the archive is
+# written in plain ustar format, which has no place for attributes at all.
 #
 # VERSION.txt and README.txt are generated into the archive (see
 # release_common.sh); they are never written into the source folder.
 #
 # Normally run through make_release.sh, which builds both archives with the
-# same version. Run on a Mac, from anywhere:  ./make_macos_tarball.sh
+# same version. Run on Ubuntu or a Mac, from anywhere:  ./make_macos_tarball.sh
 
 set -euo pipefail
 
@@ -31,8 +32,8 @@ release_init
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
-# cp -X: do not copy extended attributes or resource forks. -p keeps the mtimes.
-cp -RXp "$SRC" "$STAGE/$NAME"
+# Without extended attributes; modes and mtimes kept.
+release_copy_tree "$SRC" "$STAGE/$NAME"
 
 # Leftovers from Finder and from test runs of 0_Check_Environment.
 find "$STAGE" \( -name .DS_Store -o -name '._*' -o -name abis_check_result.txt \) -delete
@@ -47,9 +48,17 @@ find "$STAGE/$NAME" -type f -exec chmod 644 {} +
 find "$STAGE/$NAME" -type f \( -name '*.command' -o -name '*.sh' \) -exec chmod 755 {} +
 
 rm -f "$OUT"
-COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs \
-    --uid 0 --gid 0 --uname root --gname wheel \
-    -czf "$OUT" -C "$STAGE" "$NAME"
+if release_is_mac; then
+    COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs \
+        --uid 0 --gid 0 --uname root --gname wheel \
+        -czf "$OUT" -C "$STAGE" "$NAME"
+else
+    # GNU tar. ustar: no pax headers, so no xattrs, ACLs or atimes can be
+    # carried to the Mac. Owner root:0 / group wheel:0 as on a Mac build.
+    tar --format=ustar --no-xattrs --no-acls --no-selinux --sort=name \
+        --owner=root:0 --group=wheel:0 \
+        -czf "$OUT" -C "$STAGE" "$NAME"
+fi
 
 # --- verify ------------------------------------------------------------------
 
@@ -68,8 +77,15 @@ echo "$LIST" | grep -E '\.(command|sh)$' | grep -qv '^-rwxr-xr-x' && fail "scrip
 CHECK="$(mktemp -d)"
 trap 'rm -rf "$STAGE" "$CHECK"' EXIT
 tar -xzf "$OUT" -C "$CHECK"
-[ -z "$(xattr -lr "$CHECK")" ] || fail "extended attributes survive extraction"
+if release_is_mac; then
+    [ -z "$(xattr -lr "$CHECK")" ] || fail "extended attributes survive extraction"
+else
+    # The Mac-side check cannot run here; instead make sure the archive holds
+    # no pax extension headers, the only place tar could keep attributes.
+    gzip -dc "$OUT" | LC_ALL=C grep -aqE 'PaxHeader|SCHILY\.|LIBARCHIVE\.xattr' && \
+        fail "pax/xattr headers in the archive"
+fi
 [ "$(release_read_version < "$CHECK/$NAME/VERSION.txt")" = "$RELEASE_VERSION" ] || fail "VERSION.txt missing or wrong"
 
 echo "OK: $OUT ($(du -h "$OUT" | cut -f1 | tr -d ' '), version $RELEASE_VERSION, commit $RELEASE_COMMIT)"
-shasum -a 256 "$OUT"
+echo "sha256: $(release_sha256 "$OUT")"

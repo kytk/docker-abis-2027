@@ -18,7 +18,8 @@
 # release_common.sh); they are never written into the source folder.
 #
 # Normally run through make_release.sh, which builds both archives with the
-# same version. Run on a Mac, from anywhere:  ./make_windows_zip.sh
+# same version. Run on Ubuntu or a Mac, from anywhere:  ./make_windows_zip.sh
+# (On Ubuntu bsdtar is needed: sudo apt install libarchive-tools)
 
 set -euo pipefail
 
@@ -39,8 +40,8 @@ STAGE="$(mktemp -d)"
 CHECK="$(mktemp -d)"
 trap 'rm -rf "$STAGE" "$CHECK"' EXIT
 
-# cp -X: do not copy extended attributes or resource forks. -p keeps the mtimes.
-cp -RXp "$SRC" "$STAGE/$NAME"
+# Without extended attributes; modes and mtimes kept.
+release_copy_tree "$SRC" "$STAGE/$NAME"
 
 # Leftovers from Finder and from test runs of 0_Check_Environment.
 find "$STAGE" \( -name .DS_Store -o -name '._*' -o -name abis_check_result.txt \) -delete
@@ -83,9 +84,11 @@ echo "$LIST" | grep -q "^$NAME/" && fail "top-level $NAME/ folder in the archive
 
 # Extract with bsdtar - the same libarchive as tar.exe on Windows - and
 # compare byte for byte with what was packed.
-tar -xf "$OUT" -C "$CHECK"
+BSDTAR="$(release_bsdtar_cmd)"
+command -v "$BSDTAR" >/dev/null 2>&1 || fail "$BSDTAR not found - on Ubuntu: sudo apt install libarchive-tools"
+"$BSDTAR" -xf "$OUT" -C "$CHECK"
 diff -r "$STAGE/$NAME" "$CHECK" >/dev/null || fail "extracted files differ from the source"
 [ "$(release_read_version < "$CHECK/VERSION.txt")" = "$RELEASE_VERSION" ] || fail "VERSION.txt missing or wrong"
 
 echo "OK: $OUT ($(du -h "$OUT" | cut -f1 | tr -d ' '), version $RELEASE_VERSION, commit $RELEASE_COMMIT)"
-shasum -a 256 "$OUT"
+echo "sha256: $(release_sha256 "$OUT")"

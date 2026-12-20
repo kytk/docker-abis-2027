@@ -285,7 +285,7 @@ stop_docker_desktop() {
 # script only touches these keys, records their original values, and refuses
 # to run when the file is missing.
 DOCKER_SETTINGS="${HOME}/Library/Group Containers/group.com.docker/settings-store.json"
-DOCKER_SETTINGS_KEYS="MemoryMiB SwapMiB Cpus DiskSizeMiB UseVirtualizationFramework UseVirtualizationFrameworkRosetta"
+DOCKER_SETTINGS_KEYS="MemoryMiB SwapMiB Cpus DiskSizeMiB UseVirtualizationFramework UseVirtualizationFrameworkRosetta FileSharingTypeMac"
 # Original values of the keys changed by 4_Configure_Docker, one "Key=value"
 # per line ("Key=" if absent). Its presence means "changed by the launcher".
 DOCKER_SETTINGS_ORIGINAL="${HOME}/.abis-docker-settings"
@@ -342,6 +342,55 @@ is_apple_silicon() {
 # Share folder validation
 # =============================================================================
 
+# File system of the volume that holds <path>, as mount(8) names it: apfs,
+# hfs, exfat, msdos, ntfs, smbfs, ... Prints nothing if it cannot be told
+# (e.g. a network share whose device is not a /dev node).
+# stat gives the device (disk4s1) without having to parse a mount point that
+# may contain spaces; the greedy ".* (" skips a "(" inside a volume name.
+volume_fs_type() {
+  _dev="$(stat -f '%Sd' "$1" 2>/dev/null)"
+  [ -n "$_dev" ] || return 0
+  /sbin/mount | sed -n "s|^/dev/${_dev} on .* (\([^,)]*\).*|\1|p" | head -1
+}
+
+# Human-readable name for a volume_fs_type value.
+fs_type_label() {
+  case "$1" in
+    apfs)  printf 'APFS' ;;
+    hfs)   printf 'Mac OS 拡張 (HFS+)' ;;
+    exfat) printf 'exFAT' ;;
+    msdos) printf 'MS-DOS (FAT32)' ;;
+    *ntfs*|*NTFS*) printf 'NTFS' ;;
+    *)     printf '%s' "$1" ;;
+  esac
+}
+
+# Names of the connected volumes under /Volumes whose file system is known
+# and not APFS/HFS+, one per line. "Macintosh HD" is a symlink to / and is
+# skipped.
+unsupported_volumes() {
+  for _v in /Volumes/*; do
+    [ -d "$_v" ] || continue
+    [ -L "$_v" ] && continue
+    _f="$(volume_fs_type "$_v")"
+    if [ -n "$_f" ] && ! fs_type_supported "$_f"; then
+      printf '%s (%s)\n' "${_v#/Volumes/}" "$(fs_type_label "$_f")"
+    fi
+  done
+}
+
+# APFS and HFS+ store extended attributes natively. On anything else, macOS
+# litters the folder with ._* AppleDouble files, and on some Macs files
+# created from the container through Docker Desktop's file sharing fail
+# intermittently (ENOENT, 0-byte files: FSL's "bet -B" breaks). Seen on
+# exFAT, 2026-12-20; other participants on exFAT were not affected.
+fs_type_supported() {
+  case "$1" in
+    apfs|hfs) return 0 ;;
+    *)        return 1 ;;
+  esac
+}
+
 # Check the selected folder for the problems that are known to cause trouble.
 # Returns 0 if it is safe to continue.
 test_share_folder() {
@@ -352,6 +401,18 @@ test_share_folder() {
 
 $path" ok stop >/dev/null
     return 1
+  fi
+
+  # --- File system (informational only) -------------------------------
+  # Not refused: exFAT works for some participants, so the tutors decided
+  # (2026-12-20) to have them run a bet test and, only if it fails, switch
+  # Docker to gRPC FUSE with 4_Configure_Docker (or reformat as APFS).
+  # The note in the terminal is there so a failure can be traced back here.
+  fs="$(volume_fs_type "$path")"
+  if [ -n "$fs" ] && ! fs_type_supported "$fs"; then
+    write_warn "共有フォルダのドライブは $(fs_type_label "$fs") 形式です。"
+    write_info "解析でファイルが作れないなどの問題が出た場合は、「4_Configure_Docker」で"
+    write_info "ファイル共有を gRPC FUSE に切り替えてください (または APFS 形式に初期化)。"
   fi
 
   # --- Non-ASCII characters --------------------------------------------

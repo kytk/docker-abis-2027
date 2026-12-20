@@ -117,7 +117,14 @@
       `.bat` の文字が化ける場合、影響するのは代替メッセージだけだが、wiki に
       記載しておく。
 
-## リリース用スクリプト - Mac と実リポジトリが必要
+## リリース用スクリプト - Ubuntu（または Mac）と実リポジトリが必要
+
+- [ ] Ubuntu で `bsdtar` などがないと、`make_release.sh` が足りないものと
+      `sudo apt install ...` の行を出して止まる。
+- [ ] Ubuntu で作った `abis-2027-launcher-macos.tar.gz` を Mac で
+      `INSTALL_macos.md` のワンライナーで展開すると、`xattr -lr` が空で、
+      `.command` が Gatekeeper の確認なしに動く。
+- [ ] Ubuntu で作った zip を Windows のワンライナーで展開し、`.bat` が動く。
 
 - [ ] `./make_release.sh` で両方のアーカイブが作られ、それぞれの `VERSION.txt` に
       同じバージョンが入っている。公開後、同じ日に 2 回目を実行すると `.2` が付く。
@@ -138,6 +145,22 @@
       動く。
 - [ ] `/Volumes/...` 以下の外付けドライブ上のフォルダが中身ごとマウントされる
       （Docker Desktop のファイル共有）。
+- [ ] exFAT の外付けドライブのフォルダを選ぶと、止まらずにターミナルに
+      「共有フォルダのドライブは exFAT 形式です」と出る。APFS のドライブと
+      内蔵ディスク（`~/`）のフォルダでは何も出ない。
+- [ ] `0_Check_Environment` の「[外付けドライブ]」に各ドライブの形式が出て、
+      exFAT のドライブには【注意】が付く。
+- [ ] APFS の外付けドライブ上で `bet T1 T1_B -B` が通り、`._*` が作られない。
+- [ ] `4_Configure_Docker` の項目一覧（`choose from list`）が出て、⌘ クリックで
+      複数選べる。メモリ・スワップ・Rosetta は最初から選択済み、gRPC FUSE は未選択。
+      exFAT のドライブをつないでいると、gRPC FUSE の項目に「接続中: ...」と出る。
+- [ ] macOS 26.6 以降 + exFAT: gRPC FUSE だけを選ぶと `settings-store.json` の
+      `FileSharingTypeMac` が `grpcfuse` になり、Docker Desktop が再起動する。
+      Settings → General の表示も gRPC FUSE になる。その後 `touch t; echo 1 > t` と
+      `share_write_test.py` と `bet -B` が通る。
+- [ ] もう一度実行すると、変更した項目が「〜を元に戻す」として出る。1 つだけ選ぶと
+      その項目だけが戻り、ほかは変更されたまま。全部戻すと `~/.abis-docker-settings` が消える。
+- [ ] 項目一覧で「キャンセル」、または何も選ばずに「次へ」で、何も変わらない。
 - [ ] Apple Silicon: イメージがエミュレーションで動く。
       "Use Rosetta for x86_64/amd64 emulation" の有無で速度を記録する。
 - [ ] ダウンロード中ずっと `caffeinate` で Mac がスリープしない。

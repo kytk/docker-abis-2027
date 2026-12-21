@@ -14,7 +14,7 @@
 # Container image. A FIXED tag (not "latest") so that every participant runs
 # byte-for-byte the same environment for the whole season.
 IMAGE_REPO="kytk/abis-2027"
-IMAGE_TAG="26.12"
+IMAGE_TAG="27.01"
 IMAGE_NAME="${IMAGE_REPO}:${IMAGE_TAG}"
 
 # Shown in the download confirmation dialog. The size is the compressed
@@ -95,7 +95,9 @@ write_info() { printf '    %s\n' "$1"; }
 # A fixed-width rule: deriving the width from the title would count Japanese
 # characters as one column each, while the terminal draws them two columns wide.
 write_title() {
-  printf '\n  %s  %s(launcher %s)%s\n' "$1" "$C_GRAY" "$LAUNCHER_VERSION" "$C_OFF"
+  # The image tag is shown too, so a participant (and a tutor looking at a
+  # screenshot) can tell at a glance which build the launcher works with.
+  printf '\n  %s  %s(launcher %s / image %s)%s\n' "$1" "$C_GRAY" "$LAUNCHER_VERSION" "$IMAGE_TAG" "$C_OFF"
   printf '%s  --------------------------------%s\n\n' "$C_GRAY" "$C_OFF"
 }
 
@@ -250,6 +252,54 @@ remove_leftover_container() {
   else
     write_warn "削除するものはありませんでした。"
   fi
+}
+
+# --- Older builds of the image -----------------------------------------------
+# Every image of IMAGE_REPO except the one IMAGE_NAME points to: older tags
+# (26.12, latest) and builds that a later pull of the same tag left untagged
+# (<none>). 1_Download_Image removes them BEFORE pulling a new tag: a full
+# rebuild shares almost no layers with the old one, and two ~38 GB images do
+# not fit in most Docker disks. Images of other repositories are never touched.
+
+# Full IDs of the older builds, one per line, no duplicates.
+old_image_ids() {
+  _cur="$(get_image_id)"
+  docker images "$IMAGE_REPO" --no-trunc --format '{{.ID}}' 2>/dev/null | sort -u |
+    while IFS= read -r _id; do
+      [ -n "$_id" ] && [ "$_id" != "$_cur" ] && printf '%s\n' "$_id"
+    done
+  return 0
+}
+
+# Tags of the older builds ("26.12", "latest"), one per line; <none> skipped.
+old_image_tags() {
+  _cur="$(get_image_id)"
+  docker images "$IMAGE_REPO" --no-trunc --format '{{.ID}} {{.Tag}}' 2>/dev/null |
+    while read -r _id _tag; do
+      [ "$_id" = "$_cur" ] && continue
+      [ "$_tag" = "<none>" ] && continue
+      printf '%s\n' "$_tag"
+    done
+  return 0
+}
+
+# 0 if the container (running or not) was created from an older build.
+container_uses_old_image() {
+  _cimg="$(docker inspect -f '{{.Image}}' "$CONTAINER_NAME" 2>/dev/null)"
+  [ -n "$_cimg" ] && old_image_ids | grep -qxF "$_cimg"
+}
+
+# Remove the older builds: tags first (an image is deleted with its last
+# tag), then whatever is left by ID. No -f, so an image that a container
+# still uses stays. 0 if none of the older builds is left.
+remove_old_images() {
+  old_image_tags | while IFS= read -r _t; do
+    docker image rm "${IMAGE_REPO}:${_t}" >/dev/null 2>&1
+  done
+  old_image_ids | while IFS= read -r _id; do
+    docker image rm "$_id" >/dev/null 2>&1
+  done
+  [ -z "$(old_image_ids)" ]
 }
 
 test_docker_desktop_process() {

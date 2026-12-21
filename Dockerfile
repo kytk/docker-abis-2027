@@ -2,10 +2,18 @@
 
 # Dockerfile for kytk/abis-2027 with Multi-Stage Build
 # Author: K. Nemoto
-# Date: 23 Nov 2026
+# Date: 20 Dec 2026
 # Description: This Dockerfile uses a multi-stage build to create a smaller,
 #              optimized container image for neuroimaging analysis.
 
+# 1.0.23: Full rebuild released as kytk/abis-2027:27.01, replacing 26.12 and
+#         the two layers that were added to it in hotfix/ (LOG.md 18, 19, 24).
+#         Same software versions; Ubuntu 24.04 packages as of the build date.
+#         - heudiconv 1.5.1: the "Date" check in bids.py is disabled
+#           (anonymized DICOMs carry "... Full Dates Option" in the sidecar)
+#         - startup.sh 1.0.21: "chown -R" on the share only when brain cannot
+#           write to it (it took minutes on Docker Desktop and made the
+#           container unhealthy)
 # 1.0.22: Fix FreeSurferEnv.sh
 # 1.0.21: employ SPM26
 # 1.0.20: change the base from 22.04 to 24.04

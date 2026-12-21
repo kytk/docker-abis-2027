@@ -18,6 +18,45 @@ if ! confirm_docker_ready; then
 fi
 
 # ---------------------------------------------------------------------------
+# [1b] Remove older builds BEFORE the download (see old_image_ids)
+# ---------------------------------------------------------------------------
+OLD_IDS="$(old_image_ids)"
+if [ -n "$OLD_IDS" ]; then
+  OLD_TAGS="$(old_image_tags | tr '\n' ' ' | sed 's/ *$//')"
+  [ -n "$OLD_TAGS" ] || OLD_TAGS="(タグなしの以前の版)"
+  write_block "以前のチュートリアル環境がこの PC に残っています:
+  ${IMAGE_REPO} ${OLD_TAGS}
+
+新しい環境 (${IMAGE_TAG}) をダウンロードする前に、これを削除します。
+約 ${IMAGE_DISK_GB} GB 以上の空きができます (両方を置くと、ディスクが
+足りなくなるおそれがあります)。共有フォルダのファイルは削除されません。"
+  if container_uses_old_image && [ "$(get_container_state)" = "running" ]; then
+    write_warn "以前の版の Lin4Neuro が起動中です。削除する前に終了します。"
+    write_warn "作業中のファイルは、先に共有フォルダに保存してください。"
+  fi
+
+  if ask_yes_no "以前の版を削除しますか?"; then
+    if container_uses_old_image; then
+      if [ "$(get_container_state)" = "running" ]; then
+        write_step "以前の版の Lin4Neuro を終了しています..."
+        docker stop "$CONTAINER_NAME" >/dev/null 2>&1
+      fi
+      docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1
+    fi
+    write_step "以前の版を削除しています..."
+    if remove_old_images; then
+      write_ok "削除しました。"
+    else
+      write_warn "一部を削除できませんでした。ダウンロードはこのまま続けます。"
+      write_info "あとで 'docker images ${IMAGE_REPO}' で確認し、古いものを 'docker image rm' で削除してください。"
+    fi
+  else
+    write_warn "以前の版を残したままダウンロードします。ディスクの空きにご注意ください。"
+  fi
+  printf '\n'
+fi
+
+# ---------------------------------------------------------------------------
 # [2] Confirm
 # ---------------------------------------------------------------------------
 BEFORE_ID="$(get_image_id)"

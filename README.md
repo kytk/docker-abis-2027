@@ -41,7 +41,7 @@ docker run -d --rm \
   --shm-size 4g \
   -v /path/to/share:/home/brain/share \
   -p 127.0.0.1:6080:6080 \
-  kytk/abis-2027:26.12
+  kytk/abis-2027:27.01
 ```
 
 ブラウザで以下を開きます（パスワードは `lin4neuro`）。
@@ -60,7 +60,7 @@ http://127.0.0.1:6080/vnc.html?resize=scale&autoconnect=1&password=lin4neuro
 ## 開発者向け
 
 ```bash
-docker build --progress=plain -t kytk/abis-2027:26.12 . 2>&1 | tee build.log
+docker build --progress=plain -t kytk/abis-2027:27.01 . 2>&1 | tee build.log
 ```
 
 | ディレクトリ | 内容 |

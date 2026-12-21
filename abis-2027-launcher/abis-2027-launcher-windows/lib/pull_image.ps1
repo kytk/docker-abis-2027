@@ -16,9 +16,57 @@ if (-not (Confirm-DockerReady)) {
 }
 
 # ---------------------------------------------------------------------------
+# [1b] Remove older builds BEFORE the download (see Get-OldImageIds)
+# ---------------------------------------------------------------------------
+$oldIds = Get-OldImageIds
+if ($oldIds.Count -gt 0) {
+    $oldTags = (Get-OldImageTags) -join ' '
+    if (-not $oldTags) { $oldTags = '(タグなしの以前の版)' }
+    $usesOld = Test-ContainerUsesOldImage
+    $runningNote = ''
+    if ($usesOld -and (Get-ContainerState) -eq 'running') {
+        $runningNote = @"
+
+以前の版の Lin4Neuro が起動中です。削除する前に終了します。
+作業中のファイルは、先に共有フォルダに保存してください。
+"@
+    }
+    $answer = Show-Dialog -Buttons 'YesNo' -Icon 'Question' -Message @"
+以前のチュートリアル環境がこのパソコンに残っています:
+
+  $($Script:ImageRepo) $oldTags
+
+新しい環境 ($($Script:ImageTag)) をダウンロードする前に、これを削除します。
+約 $($Script:ImageDiskGB) GB 以上の空きができます (両方を置くと、ディスクが
+足りなくなるおそれがあります)。共有フォルダのファイルは削除されません。
+$runningNote
+削除しますか?
+"@
+    if ($answer -eq 'Yes') {
+        if ($usesOld) {
+            if ((Get-ContainerState) -eq 'running') {
+                Write-Step '以前の版の Lin4Neuro を終了しています...'
+                docker stop $Script:ContainerName 2>$null | Out-Null
+            }
+            docker rm -f $Script:ContainerName 2>$null | Out-Null
+        }
+        Write-Step '以前の版を削除しています...'
+        if (Remove-OldImages) {
+            Write-Ok '削除しました。'
+        } else {
+            Write-Warn '一部を削除できませんでした。ダウンロードはこのまま続けます。'
+            Write-Info "あとで Docker Desktop の Images 画面から $($Script:ImageRepo) の古い行を削除してください。"
+        }
+    } else {
+        Write-Warn '以前の版を残したままダウンロードします。ディスクの空きにご注意ください。'
+    }
+    Write-Host ''
+}
+
+# ---------------------------------------------------------------------------
 # [2] Confirm - a first download is long and large, an update usually is not
 # ---------------------------------------------------------------------------
-# The tag stays 26.12 for the whole season, but the image behind it is rebuilt
+# The tag stays fixed for the whole season, but the image behind it is rebuilt
 # when something has to be fixed. So an existing local copy is not necessarily
 # current: always ask Docker Hub, and let it transfer only the layers that
 # actually changed. The ID taken here is compared with the one after the pull.

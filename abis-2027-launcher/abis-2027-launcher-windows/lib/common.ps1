@@ -20,7 +20,7 @@
 # Container image. A FIXED tag (not "latest") so that every participant runs
 # byte-for-byte the same environment for the whole season.
 $Script:ImageRepo = 'kytk/abis-2027'
-$Script:ImageTag  = '26.12'
+$Script:ImageTag  = '27.01'
 $Script:ImageName = '{0}:{1}' -f $Script:ImageRepo, $Script:ImageTag
 
 # Shown in the download confirmation dialog. The size is the compressed
@@ -86,7 +86,9 @@ function Write-Title {
     param([string]$Title)
     Write-Host ''
     Write-Host "  $Title  " -ForegroundColor White -NoNewline
-    Write-Host "(launcher $($Script:LauncherVersion))" -ForegroundColor DarkGray
+    # The image tag is shown too, so a participant (and a tutor looking at a
+    # screenshot) can tell at a glance which build the launcher works with.
+    Write-Host "(launcher $($Script:LauncherVersion) / image $($Script:ImageTag))" -ForegroundColor DarkGray
     Write-Host '  --------------------------------' -ForegroundColor DarkGray
     Write-Host ''
 }
@@ -306,6 +308,50 @@ function Remove-LeftoverContainer {
     Write-Step '前回のコンテナが残っているので削除します...'
     docker rm -f $Script:ContainerName 2>$null | Out-Null
     if ($LASTEXITCODE -eq 0) { Write-Ok '削除しました。' } else { Write-Warn '削除するものはありませんでした。' }
+}
+
+# --- Older builds of the image -----------------------------------------------
+# Every image of ImageRepo except the one ImageName points to: older tags
+# (26.12, latest) and builds that a later pull of the same tag left untagged
+# (<none>). 1_Download_Image removes them BEFORE pulling a new tag: a full
+# rebuild shares almost no layers with the old one, and two ~38 GB images do
+# not fit in most Docker disks. Images of other repositories are never touched.
+
+# Full IDs of the older builds, without duplicates.
+function Get-OldImageIds {
+    $cur = Get-ImageId
+    $ids = docker images $Script:ImageRepo --no-trunc --format '{{.ID}}' 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $ids) { return @() }
+    return @($ids | ForEach-Object { $_.Trim() } |
+             Where-Object { $_ -and $_ -ne $cur } | Sort-Object -Unique)
+}
+
+# Tags of the older builds ('26.12', 'latest'); <none> skipped.
+function Get-OldImageTags {
+    $cur = Get-ImageId
+    $lines = docker images $Script:ImageRepo --no-trunc --format '{{.ID}} {{.Tag}}' 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $lines) { return @() }
+    $tags = foreach ($line in $lines) {
+        $id, $tag = $line.Trim() -split ' ', 2
+        if ($id -ne $cur -and $tag -and $tag -ne '<none>') { $tag }
+    }
+    return @($tags)
+}
+
+# $true if the container (running or not) was created from an older build.
+function Test-ContainerUsesOldImage {
+    $img = docker inspect -f '{{.Image}}' $Script:ContainerName 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $img) { return $false }
+    return ((Get-OldImageIds) -contains ($img | Select-Object -First 1).Trim())
+}
+
+# Remove the older builds: tags first (an image is deleted with its last
+# tag), then whatever is left by ID. No -f, so an image that a container
+# still uses stays. $true if none of the older builds is left.
+function Remove-OldImages {
+    foreach ($t in Get-OldImageTags) { docker image rm "$($Script:ImageRepo):$t" 2>$null | Out-Null }
+    foreach ($id in Get-OldImageIds) { docker image rm $id 2>$null | Out-Null }
+    return ((Get-OldImageIds).Count -eq 0)
 }
 
 # Quit Docker Desktop. Returns $true if it was asked to stop.

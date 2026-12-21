@@ -16,9 +16,54 @@ if ! confirm_docker_ready; then
 fi
 
 # ---------------------------------------------------------------------------
+# [1b] Remove older builds BEFORE the download (see old_image_ids)
+# ---------------------------------------------------------------------------
+OLD_IDS="$(old_image_ids)"
+if [ -n "$OLD_IDS" ]; then
+  OLD_TAGS="$(old_image_tags | tr '\n' ' ' | sed 's/ *$//')"
+  [ -n "$OLD_TAGS" ] || OLD_TAGS="(タグなしの以前の版)"
+  RUNNING_NOTE=""
+  if container_uses_old_image && [ "$(get_container_state)" = "running" ]; then
+    RUNNING_NOTE="
+以前の版の Lin4Neuro が起動中です。削除する前に終了します。
+作業中のファイルは、先に共有フォルダに保存してください。
+"
+  fi
+  ANSWER="$(show_dialog "以前のチュートリアル環境がこの Mac に残っています:
+
+  ${IMAGE_REPO} ${OLD_TAGS}
+
+新しい環境 (${IMAGE_TAG}) をダウンロードする前に、これを削除します。
+約 ${IMAGE_DISK_GB} GB 以上の空きができます (両方を置くと、ディスクが
+足りなくなるおそれがあります)。共有フォルダのファイルは削除されません。
+${RUNNING_NOTE}
+削除しますか?" yesno note)"
+
+  if [ "$ANSWER" = "Yes" ]; then
+    if container_uses_old_image; then
+      if [ "$(get_container_state)" = "running" ]; then
+        write_step "以前の版の Lin4Neuro を終了しています..."
+        docker stop "$CONTAINER_NAME" >/dev/null 2>&1
+      fi
+      docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1
+    fi
+    write_step "以前の版を削除しています..."
+    if remove_old_images; then
+      write_ok "削除しました。"
+    else
+      write_warn "一部を削除できませんでした。ダウンロードはこのまま続けます。"
+      write_info "あとで Docker Desktop の Images 画面から ${IMAGE_REPO} の古い行を削除してください。"
+    fi
+  else
+    write_warn "以前の版を残したままダウンロードします。ディスクの空きにご注意ください。"
+  fi
+  printf '\n'
+fi
+
+# ---------------------------------------------------------------------------
 # [2] Confirm - a first download is long and large, an update usually is not
 # ---------------------------------------------------------------------------
-# The tag stays 26.12 for the whole season, but the image behind it is rebuilt
+# The tag stays fixed for the whole season, but the image behind it is rebuilt
 # when something has to be fixed. So an existing local copy is not necessarily
 # current: always ask Docker Hub, and let it transfer only the layers that
 # actually changed. The ID taken here is compared with the one after the pull.

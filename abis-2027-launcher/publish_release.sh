@@ -99,10 +99,12 @@ else
 | abis-2027-launcher-windows.zip | \`$SHA_WIN\` |
 
 Install / update: run the one-line command from the tutorial instructions again."
-    # --latest: releases/latest/download/... (the URL in INSTALL_*.md) only
-    # follows the newest release that is neither a draft nor a pre-release.
+    # releases/latest/download/... (the URL in INSTALL_*.md) follows the release
+    # GitHub marks "Latest". A new release that is neither a draft nor a
+    # pre-release gets that mark by default (make_latest=true), so no flag is
+    # passed: --latest only exists from gh 2.21, and Ubuntu's apt gh is 2.4.
     gh release create "$TAG" "$MAC" "$LIN" "$WIN" -R "$RELEASE_REPO" \
-        --title "Launcher $VERSION" --notes "$NOTES" --latest
+        --title "Launcher $VERSION" --notes "$NOTES"
 fi
 
 # --- verify --------------------------------------------------------------------

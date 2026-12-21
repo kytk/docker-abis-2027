@@ -22,6 +22,7 @@ write_title "ABiS Lin4Neuro - 動作環境チェック"
 add_line "ABiS Lin4Neuro 動作環境チェック (Linux)"
 add_line "作成日時: $(date '+%Y-%m-%d %H:%M:%S')"
 add_line "ランチャーの版: ${LAUNCHER_VERSION}"
+add_line "イメージの版  : ${IMAGE_NAME}"
 add_line "必要なイメージ: ${IMAGE_NAME}"
 add_line ""
 

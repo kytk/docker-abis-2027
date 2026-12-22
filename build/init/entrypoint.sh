@@ -56,12 +56,14 @@ logfile=/home/brain/logs/supervisord.log
 pidfile=/home/brain/logs/supervisord.pid
 childlogdir=/home/brain/logs
 
-[program:xvfb]
-command=/usr/bin/Xvfb :1 -screen 0 1024x768x24 -ac +extension GLX +render -noreset
+# Fallback only; keep in step with build/init/supervisord.conf (Xvnc, not
+# Xvfb + x11vnc, so that the noVNC clipboard carries UTF-8 text).
+[program:xvnc]
+command=/usr/bin/Xvnc :1 -geometry 1920x1080 -depth 24 -rfbport 5900 -localhost -SecurityTypes VncAuth -rfbauth /home/brain/.vnc/passwd -AlwaysShared
 user=brain
 autorestart=true
-stdout_logfile=/home/brain/logs/xvfb.log
-stderr_logfile=/home/brain/logs/xvfb.log
+stdout_logfile=/home/brain/logs/xvnc.log
+stderr_logfile=/home/brain/logs/xvnc.log
 
 [program:xfce4]
 command=/usr/bin/startxfce4
@@ -70,13 +72,6 @@ environment=DISPLAY=":1",HOME="/home/brain",USER="brain"
 autorestart=true
 stdout_logfile=/home/brain/logs/xfce4.log
 stderr_logfile=/home/brain/logs/xfce4.log
-
-[program:x11vnc]
-command=/usr/bin/x11vnc -display :1 -nopw -listen localhost -xkb -ncache 10 -ncache_cr -forever
-user=brain
-autorestart=true
-stdout_logfile=/home/brain/logs/x11vnc.log
-stderr_logfile=/home/brain/logs/x11vnc.log
 
 [program:novnc]
 command=/usr/share/novnc/utils/novnc_proxy --vnc localhost:5900 --listen 6080

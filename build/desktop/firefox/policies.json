@@ -48,6 +48,10 @@
       "browser.sessionstore.resume_from_crash": {
         "Value": false,
         "Status": "default"
+      },
+      "browser.translations.automaticallyPopup": {
+        "Value": false,
+        "Status": "default"
       }
     },
     "FirefoxHome": {

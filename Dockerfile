@@ -454,7 +454,7 @@ RUN bidspy=$(/home/brain/.venv/bin/python -c 'import heudiconv, os; print(os.pat
 
 # Japanese input: fcitx5 + Mozc, with the GTK and Qt frontends. Windows
 # start in English input; Ctrl+Space (or Ctrl+Shift+Space, or the panel
-# icon) switches to Japanese. The session environment (LANG=en_US.UTF-8 and
+# icon) switches to Japanese. The session environment (LANG=en_US.UTF-8, LC_COLLATE=C and
 # the *_IM_MODULE variables) is set in supervisord.conf.
 # A separate RUN at the end, so that changing it rebuilds only the last layers.
 RUN apt-get update && \
@@ -462,12 +462,25 @@ RUN apt-get update && \
       fcitx5 fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-gtk4 \
       fcitx5-frontend-qt5 fcitx5-frontend-qt6 && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# TigerVNC's Xvnc replaces Xvfb + x11vnc in supervisord.conf, so that Japanese
+# (UTF-8) text pasted into the noVNC clipboard reaches the container intact
+# (x11vnc only supports Latin-1 cut text). Xvfb, x11vnc and tightvncserver
+# stay installed for now: apptainer/start-novnc.sh still uses them.
+# A separate RUN at the end, so that changing it rebuilds only the last layers.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends tigervnc-standalone-server && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
 COPY build/desktop/autostart/fcitx5.desktop /etc/xdg/autostart/fcitx5.desktop
 COPY --chown=brain:brain build/home/fcitx5/ /home/brain/.config/fcitx5/
 
 # Firefox enterprise policies: skip the "Welcome to Firefox" terms/telemetry
 # consent, onboarding, default-browser check, session-restore page and
-# sponsored tiles. The container runs with --rm, so every start is a new
+# sponsored tiles. It also turns off "Always Offer to Translate"
+# (browser.translations.automaticallyPopup): the locale is en_US.UTF-8 but most
+# pages participants open are Japanese, so Firefox offered a translation on
+# every page. Translation stays available from the menu.
+# The container runs with --rm, so every start is a new
 # profile and these prompts would otherwise appear each time.
 # Placed this late so that changing it rebuilds only the last few layers.
 COPY build/desktop/firefox/policies.json /etc/firefox/policies/policies.json

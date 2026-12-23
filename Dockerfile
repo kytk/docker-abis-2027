@@ -43,6 +43,15 @@ RUN apt-get update && \
       unzip zip p7zip-full pigz file 
 
 #------------------------------------------------------------------------------
+# shim-builder: small library that lets Mozc work under Rosetta (Apple Silicon)
+#------------------------------------------------------------------------------
+FROM base-builder AS shim-builder
+
+COPY build/desktop/fcitx5/mozc-exe-shim.c /tmp/mozc-exe-shim.c
+RUN gcc -O2 -Wall -Wextra -Werror -shared -fPIC \
+      -o /mozc-exe-shim.so /tmp/mozc-exe-shim.c
+
+#------------------------------------------------------------------------------
 # tools-builder: MRIcroGL, dcm2niix, MRtrix3, ANTs
 #------------------------------------------------------------------------------
 FROM base-builder AS tools-builder
@@ -453,9 +462,11 @@ RUN bidspy=$(/home/brain/.venv/bin/python -c 'import heudiconv, os; print(os.pat
     /home/brain/.venv/bin/python -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$bidspy"
 
 # Japanese input: fcitx5 + Mozc, with the GTK and Qt frontends. Windows
-# start in English input; Ctrl+Space (or Ctrl+Shift+Space, or the panel
-# icon) switches to Japanese. The session environment (LANG=en_US.UTF-8, LC_COLLATE=C and
-# the *_IM_MODULE variables) is set in supervisord.conf.
+# start in English input; Ctrl+Space, or Ctrl+Shift pressed and released on
+# their own (for macOS, where Ctrl+Space does not reach the container),
+# switches to Japanese. The hotkeys are in build/home/fcitx5/config.
+# The session environment (LANG=en_US.UTF-8, LC_COLLATE=C and the
+# *_IM_MODULE variables) is set in supervisord.conf.
 # A separate RUN at the end, so that changing it rebuilds only the last layers.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
@@ -471,6 +482,14 @@ RUN apt-get update && \
 RUN apt-get update && \
     apt-get install -y --no-install-recommends tigervnc-standalone-server && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
+# fcitx5-config-qt: the settings window behind "Configure" in the panel menu
+# (without it, only the folder ~/.config/fcitx5 opens).
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends fcitx5-config-qt && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+# Without this Mozc does not work on Apple Silicon Macs (the reason is in the
+# .c file); fcitx5.desktop preloads it into fcitx5.
+COPY --from=shim-builder /mozc-exe-shim.so /usr/local/lib/mozc-exe-shim.so
 COPY build/desktop/autostart/fcitx5.desktop /etc/xdg/autostart/fcitx5.desktop
 COPY --chown=brain:brain build/home/fcitx5/ /home/brain/.config/fcitx5/
 

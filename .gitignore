@@ -2,7 +2,7 @@
 build/packages/*
 
 # Build artefacts
-build.log
+build*.log
 *.sif
 abis-2027-wsl2.tar.gz
 
@@ -15,4 +15,6 @@ abis-2027-launcher/abis-2027-launcher-windows.zip
 CLAUDE.md
 LOG.md
 
+# backup
+_backup
 

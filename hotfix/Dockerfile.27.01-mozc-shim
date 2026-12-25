@@ -1,0 +1,20 @@
+# 27.01 に mozc-exe-shim の修正だけを重ねる確認用の Dockerfile（LOG.md「mozc-exe-shim: argv の並びの違いに対応」）。
+# 一部の Apple Silicon Mac では /proc/<pid>/cmdline の argv[0] が Rosetta になり、
+# argv[0] だけを見る以前のシムでは Mozc が動かなかった。
+# 本体の build/desktop/fcitx5/mozc-exe-shim.c も同じ内容なので、次のフルビルドでは不要。
+#
+# ビルドコンテキストは build/desktop/fcitx5:
+#
+#   docker build --platform linux/amd64 -t kytk/abis-2027:27.01.mac-argvfix \
+#     -f hotfix/Dockerfile.27.01-mozc-shim build/desktop/fcitx5
+#
+# FROM は 2026-12-23 に公開した 27.01 を digest で固定している。
+FROM ubuntu:24.04 AS shim-builder
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev
+COPY mozc-exe-shim.c /tmp/mozc-exe-shim.c
+# Same options as in the main Dockerfile.
+RUN gcc -O2 -Wall -Wextra -Werror -shared -fPIC \
+      -o /mozc-exe-shim.so /tmp/mozc-exe-shim.c
+
+FROM kytk/abis-2027:27.01@sha256:67723e2d3425e151d5b26feacd409c137015715f30423951861943c04f1cb034
+COPY --from=shim-builder /mozc-exe-shim.so /usr/local/lib/mozc-exe-shim.so

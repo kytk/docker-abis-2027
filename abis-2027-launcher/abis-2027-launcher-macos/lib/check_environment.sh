@@ -136,22 +136,17 @@ else
     add_line "  設定ファイル : 見つかりません (${DOCKER_SETTINGS})"
   fi
 
-  # Offer to start Docker Desktop from here. Without a running engine the rest
+  # Start Docker Desktop from here, without a choice. Without a running engine the rest
   # of this section (VM memory, VM disk, whether the image is present) cannot
   # be measured at all, so a report that stops at "not running" tells a tutor
   # almost nothing.
   DOCKER_WAS_STARTED="false"
   if ! test_docker_running; then
     printf '\n'
-    ANSWER="$(show_dialog "Docker が起動していません。
+    show_dialog "このチェックには Docker が必要です。
 
-チェックを最後まで行うには Docker Desktop を起動する必要があります。
-いま起動しますか? (最大 ${DOCKER_START_TIMEOUT} 秒かかります)" yesno note)"
-    if [ "$ANSWER" = "Yes" ]; then
-      if confirm_docker_ready; then DOCKER_WAS_STARTED="true"; fi
-    else
-      write_warn "Docker Desktop を起動せずにチェックを続けます。"
-    fi
+Docker Desktop を起動します。最大 $((DOCKER_START_TIMEOUT / 60)) 分ほどかかります。" ok note >/dev/null
+    if confirm_docker_ready; then DOCKER_WAS_STARTED="true"; fi
   fi
 
   if ! test_docker_running; then
@@ -234,7 +229,9 @@ add_line ""
 # image is already downloaded: then the 100 GB for it are no longer needed.
 # ---------------------------------------------------------------------------
 if [ -n "${AVAIL_GB:-}" ]; then
-  if test_image_exists; then
+  # If Docker could not be started, nobody knows whether the image is there:
+  # judge by the lower limit, which holds in both cases.
+  if test_image_exists || { test_docker_installed && ! test_docker_running; }; then
     if [ "$AVAIL_GB" -lt "$MIN_FREE_DISK_AFTER_GB" ]; then
       add_warning "起動ディスクの空きが ${AVAIL_GB} GB しかありません。解析の結果を保存するため、${MIN_FREE_DISK_AFTER_GB} GB 以上空けておくことをおすすめします。"
     fi

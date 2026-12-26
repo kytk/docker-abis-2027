@@ -184,24 +184,19 @@ if (-not (Test-DockerInstalled)) {
     $clientVersion = (docker --version 2>$null | Out-String).Trim()
     Add-Line ("  クライアント : {0}" -f $clientVersion)
 
-    # Offer to start Docker Desktop from here. Without a running engine the
-    # rest of this section (VM memory, VM disk, whether the image is present)
+    # Start Docker Desktop from here, without a choice. Without a running engine
+    # the rest of this section (VM memory, VM disk, whether the image is present)
     # cannot be measured at all, so a report that stops at "not running" tells
     # a tutor almost nothing.
     $dockerWasStarted = $false
     if (-not (Test-DockerRunning)) {
         Write-Host ''
-        $answer = Show-Dialog -Buttons 'YesNo' -Icon 'Question' -Message @"
-Docker が起動していません。
+        Show-Dialog -Message @"
+このチェックには Docker が必要です。
 
-チェックを最後まで行うには Docker Desktop を起動する必要があります。
-いま起動しますか? (最大 $($Script:DockerStartTimeout) 秒かかります)
-"@
-        if ($answer -eq 'Yes') {
-            $dockerWasStarted = Confirm-DockerReady
-        } else {
-            Write-Warn 'Docker Desktop を起動せずにチェックを続けます。'
-        }
+Docker Desktop を起動します。最大 $([int]($Script:DockerStartTimeout / 60)) 分ほどかかります。
+"@ | Out-Null
+        $dockerWasStarted = Confirm-DockerReady
     }
 
     if (-not (Test-DockerRunning)) {
@@ -291,7 +286,9 @@ Add-Line ''
 # image is already downloaded: then the 100 GB for it are no longer needed.
 # ---------------------------------------------------------------------------
 if ($null -ne $freeGB) {
-    if ((Test-DockerInstalled) -and (Test-ImageExists)) {
+    # If Docker could not be started, nobody knows whether the image is there:
+    # judge by the lower limit, which holds in both cases.
+    if ((Test-DockerInstalled) -and ((Test-ImageExists) -or -not (Test-DockerRunning))) {
         if ($freeGB -lt $Script:MinFreeDiskAfterGB) {
             Add-Warning ("{0} ドライブの空きが {1} GB しかありません。解析の結果を保存するため、{2} GB 以上空けておくことをおすすめします。" -f $sysDrive, $freeGB, $Script:MinFreeDiskAfterGB)
         }

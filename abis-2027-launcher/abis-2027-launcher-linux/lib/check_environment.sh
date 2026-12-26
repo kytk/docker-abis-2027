@@ -116,6 +116,7 @@ else
   DOCKER_WAS_STARTED="false"
   if ! test_docker_running && ! test_docker_permission_denied; then
     printf '\n'
+    DOCKER_REQUIRED="true"   # not a question: nothing below works without it
     if confirm_docker_ready; then DOCKER_WAS_STARTED="true"; fi
   fi
 
@@ -179,7 +180,9 @@ add_line ""
 # image is already downloaded: then the 100 GB for it are no longer needed.
 # ---------------------------------------------------------------------------
 if [ -n "${AVAIL_GB:-}" ]; then
-  if test_image_exists; then
+  # If Docker could not be started, nobody knows whether the image is there:
+  # judge by the lower limit, which holds in both cases.
+  if test_image_exists || { test_docker_installed && ! test_docker_running; }; then
     if [ "$AVAIL_GB" -lt "$MIN_FREE_DISK_AFTER_GB" ]; then
       add_warning "/ の空きが ${AVAIL_GB} GB しかありません。解析の結果を保存するため、${MIN_FREE_DISK_AFTER_GB} GB 以上空けておくことをおすすめします。"
     fi

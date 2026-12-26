@@ -23,7 +23,7 @@ assets are. See "Before distributing" step 5.
 
 | Script | When | What it does |
 |---|---|---|
-| `0_Check_Environment` | before the course | Writes `abis_check_result.txt`: OS, RAM, disk, Docker VM memory/CPU/disk, whether the image is present. Offers to start Docker Desktop if the engine is down, because none of the Docker figures can be measured without it. Participants send this file if something is wrong. |
+| `0_Check_Environment` | before the course | Writes `abis_check_result.txt`: OS, RAM, disk, Docker VM memory/CPU/disk, whether the image is present. Starts Docker if the engine is down (the dialog only has OK), because none of the Docker figures can be measured without it. Participants send this file if something is wrong. |
 | `1_Download_Image` | before the course, and to update | Confirms, then `docker pull` - **every time, also when the image is already there**. Compares the image ID before and after the pull to tell an update from a copy that was already current, and offers to delete the build it replaced. |
 | `2_Start_Lin4Neuro` | every session | Docker check -> image check -> share folder dialog -> `docker run --rm` -> wait for HEALTHCHECK -> open noVNC. |
 | `2_Use_Terminal` | while Lin4Neuro is running, for command-line work | `docker exec -it -u brain ... abis tmux -u new-session -A -D -s abis` in the share folder. Opening it again returns to the same screen. Refuses (and points to `2_Start_Lin4Neuro`) if the container is not running. |

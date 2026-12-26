@@ -46,14 +46,9 @@
 
 2026-12-26 の修正のうち、該当する OS の実機でまだ確認していないもの。
 
-- [ ] Windows、macOS: イメージをダウンロード済みで仮想ディスクの空きが 60 GB 未満のとき、
-      `0_Check_Environment` に空き容量の【要対応】が出ない。イメージがないときは出て、
-      「Images 画面で使わないイメージを選んで削除」と案内する（`docker system prune -a` は案内しない）。
-- [ ] Windows、macOS: 本体ディスクの空きが 20〜100 GB のとき、イメージをダウンロード済みなら
-      `0_Check_Environment` に本体ディスクの空き容量の警告が出ない（Docker を止めた状態から、
-      チェックの中で起動した場合も）。20 GB 未満なら【注意】、イメージがなければ 100 GB 未満で【要対応】。
-- [ ] Windows、macOS: 残っている旧版に別のリポジトリ名のタグ（例: `mykeep:1`）だけを付けると、
-      `1_Download_Image` は削除を尋ねない。
+- [ ] Windows、macOS: Docker を止めた状態で `0_Check_Environment` を実行すると、「Docker Desktop を起動します。
+      最大 3 分ほどかかります」と OK だけのダイアログが出て、OK を押すと起動し、最後までチェックされる。
+- [ ] Linux: Docker のサービスを止めた状態で同じことをすると、`Enter` と sudo のパスワードで起動する。
 - [ ] Windows、macOS: Docker Desktop の Images 画面で、タグなしのイメージの表記が `<none>` か
       `<untagged>` か（案内文には両方を書いてある）。
 

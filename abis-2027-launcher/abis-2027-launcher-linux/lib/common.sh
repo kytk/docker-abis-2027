@@ -193,7 +193,9 @@ explain_docker_group() {
 }
 
 # Make sure the Docker engine answers: offer to start the service if it is
-# stopped and poll until it is up. Returns 0 on success.
+# stopped and poll until it is up. Returns 0 on success. With
+# DOCKER_REQUIRED="true" (0_Check_Environment) it is not a question: Enter
+# goes on to sudo.
 confirm_docker_ready() {
   if ! test_docker_installed; then
     write_block "Docker がインストールされていないようです。
@@ -216,7 +218,12 @@ confirm_docker_ready() {
   _state="$(docker_service_state)"
   if [ -n "$_state" ] && [ "$_state" != "active" ]; then
     write_warn "Docker が起動していません (状態: ${_state})。"
-    if ! ask_yes_no "Docker を起動しますか? (sudo のパスワードを聞かれます)"; then
+    if [ "${DOCKER_REQUIRED:-}" = "true" ]; then
+      [ -t 0 ] || return 1
+      write_info "このチェックには Docker が必要です。Docker を起動します (最大 $((DOCKER_START_TIMEOUT / 60)) 分ほどかかります)。"
+      printf '%s    Enter キーを押してください (続けて sudo のパスワードを聞かれます): %s' "$C_YELLOW" "$C_OFF"
+      read -r _reply || return 1
+    elif ! ask_yes_no "Docker を起動しますか? (sudo のパスワードを聞かれます)"; then
       return 1
     fi
     if ! sudo systemctl start docker; then

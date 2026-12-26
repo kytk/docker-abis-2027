@@ -26,7 +26,7 @@ assets are. See "Before distributing" step 5.
 | `0_Check_Environment` | before the course | Writes `abis_check_result.txt`: OS, RAM, disk, Docker VM memory/CPU/disk, whether the image is present. Offers to start Docker Desktop if the engine is down, because none of the Docker figures can be measured without it. Participants send this file if something is wrong. |
 | `1_Download_Image` | before the course, and to update | Confirms, then `docker pull` - **every time, also when the image is already there**. Compares the image ID before and after the pull to tell an update from a copy that was already current, and offers to delete the build it replaced. |
 | `2_Start_Lin4Neuro` | every session | Docker check -> image check -> share folder dialog -> `docker run --rm` -> wait for HEALTHCHECK -> open noVNC. |
-| `2_Use_Terminal` | while Lin4Neuro is running, for command-line work | `docker exec -it -u brain ... abis bash -l` in the share folder. Refuses (and points to `2_Start_Lin4Neuro`) if the container is not running. |
+| `2_Use_Terminal` | while Lin4Neuro is running, for command-line work | `docker exec -it -u brain ... abis tmux -u new-session -A -D -s abis` in the share folder. Opening it again returns to the same screen. Refuses (and points to `2_Start_Lin4Neuro`) if the container is not running. |
 | `3_Stop_Lin4Neuro` | every session | `docker stop` (the container is removed by `--rm`), then offers to quit Docker Desktop. |
 | `4_Configure_WSL` (Windows) | when `0_Check_Environment` says the memory is too small | Shows `%USERPROFILE%\.wslconfig`, sets `memory` / `swap` in `[wsl2]`, restarts WSL. Run again to undo. |
 | `4_Configure_Docker` (macOS) | when `0_Check_Environment` says the memory is too small or Rosetta is off, or an exFAT share folder gives write errors | Lists `MemoryMiB`, `SwapMiB`, (Apple Silicon) `UseVirtualizationFrameworkRosetta` and `FileSharingTypeMac` = `grpcfuse` in a multi-select list; the participant picks which to change (the recommended ones are preselected, gRPC FUSE never), and Docker Desktop's `settings-store.json` is edited and Docker Desktop restarted. An item changed before is offered as "undo" instead, one by one. |
@@ -133,16 +133,19 @@ all three platforms. It joins the running container and never starts one, so
 the share folder and GPU mode are those of `2_Start_Lin4Neuro`.
 
 - `-u brain`: `startup.sh` runs as root, so root is `docker exec`'s default.
-- `bash -l`: `~/.profile` sources `~/.bashrc` (FreeSurfer, FSL, ...).
-- `TERMINAL_ENV_ARGS` / `$Script:TerminalEnvArgs` in `common.*`: `DISPLAY`,
-  locale and input-method variables, the same as `build/init/supervisord.conf`
-  gives the desktop session. Images built before 2026-12-26 have no `ENV LANG`, and
-  without it `ls` shows Japanese file names as octal escapes. The Dockerfile
-  now sets `LANG` / `LC_COLLATE` too; the launcher keeps passing them for
-  participants who have an older build.
-- Closing the window does not stop what runs in the shell, but its output is
-  lost and it cannot be reattached; hence the `nohup` hint. (Measured for BMB
-  with Docker Engine on Linux; not checked on Docker Desktop.)
+- tmux starts brain's shell as a login shell: `~/.profile` sources `~/.bashrc`
+  (FreeSurfer, FSL, ...).
+- `TERMINAL_ENV_ARGS` / `$Script:TerminalEnvArgs` in `common.*`: `DISPLAY` and
+  the input-method variables, as `build/init/supervisord.conf` gives the
+  desktop session. `LANG` / `LC_COLLATE` are ENV in the image.
+- Closing the window does not stop what runs in the shell, and opening it again
+  returns to the same screen: the tmux server lives in the container. `-A`
+  attaches if the session exists; `-D` detaches other clients, because docker
+  leaves the tmux client of a closed window running. So there is one terminal
+  at a time; for more, `Ctrl+b c` in tmux or the terminal on the desktop.
+- tmux and `/etc/tmux.conf` (`build/desktop/tmux.conf`) are in the image since
+  2026-12-26. With an older image the launcher asks for `1_Download_Image`, so
+  **push the image before publishing the launcher**.
 - Windows: the `.bat` reopens itself in Windows Terminal if installed, and the
   `.ps1` switches the console to UTF-8 (`chcp 65001`) before `docker exec`.
 

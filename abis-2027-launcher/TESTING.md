@@ -218,14 +218,23 @@
       `DISPLAY=:1` に接続できる。`exit` してもコンテナは残る。シェルを開いたまま
       `docker stop abis` すると「Lin4Neuro が終了したため」と出る。起動していないときは
       2_Start を案内して終了コード 1。
+- [x] Linux、tmux 版 (2026-12-26、27.01 に tmux の RUN を重ねた一時イメージ): 閉じてもジョブが続き、
+      開き直すと同じ画面に戻る。2 つ目を開くと 1 つ目は `[detached ...]` で終わる。`exit`、
+      使用中のコンテナ停止、tmux のないイメージでの案内、日本語の表示。macOS 版のスクリプトも
+      Linux 上で同じ動作 (Docker.app の有無の確認だけ外して実行)。
 - [ ] Lin4Neuro が起動していないとき: 「先に 2_Start_Lin4Neuro を実行」と出て終わる
       (Docker が止まっているときも同じ)。
 - [ ] 起動中: プロンプトが `brain@...:~/share` で、`which recon-all fslmaths` が desktop の端末と同じ結果になる。
 - [ ] `fsleyes &` の窓が noVNC のデスクトップに出る (`DISPLAY=:1`)。
 - [ ] GPU 版 (Linux) の起動中: シェルで `nvidia-smi` が GPU を表示する。
-- [ ] 同時に 2 つ開ける。`exit` で閉じても Lin4Neuro は止まらない。
+- [ ] `exit` で閉じても Lin4Neuro は止まらない。
+- [ ] 2 つ目を開くと同じ画面がそちらに移り、1 つ目は `[detached ...]` と出て終わる。
+- [ ] マウスホイールで過去の出力をさかのぼれる。文字の選択は Windows / Linux は Shift、
+      macOS の Terminal.app は fn を押しながらドラッグ (コピーして貼り付けられること)。
+- [ ] tmux のない古いイメージでは「イメージが古いため」と出て終わる。
 - [ ] シェルを開いたまま `3_Stop_Lin4Neuro`: シェルが終わり「Lin4Neuro が終了したため」と出る。
-- [ ] ウィンドウを閉じても、シェルの中のジョブがコンテナの中で動き続ける (Docker Desktop でも)。
+- [ ] ウィンドウを閉じてもジョブは動き続け、`2_Use_Terminal` をもう一度開くと同じ画面に
+      戻る (Docker Desktop でも)。
 - [ ] Windows Terminal がある Windows 10: wt の新しいウィンドウで開き、元のコンソールは閉じる。
 - [ ] Windows Terminal がない Windows 10 (conhost): そのまま動く。Tab 補完・色・
       Ctrl+C・ウィンドウサイズの変更 (`tput cols`) が効く。

@@ -521,5 +521,14 @@ HEALTHCHECK --interval=10s --timeout=5s --start-period=120s --retries=3 \
 # startup.sh runs as ROOT first, then switches to brain user
 ENV USER=brain
 
+# Locale for shells opened with "docker exec" (2_Use_Terminal of the launcher)
+# or "docker run ... bash". Without LANG they run in the POSIX locale, where ls
+# shows Japanese file names as octal escapes. Same values as the desktop
+# session, which gets its own from supervisord.conf ("su -" in startup.sh
+# drops these) - keep the two in sync. The locale comes from language-pack-en.
+# Placed last: ENV above the RUN steps would invalidate every cached layer.
+ENV LANG=en_US.UTF-8 \
+    LC_COLLATE=C
+
 # Set the default command to run on container start
 CMD ["/usr/local/bin/startup.sh"]

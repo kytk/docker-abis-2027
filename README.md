@@ -20,6 +20,7 @@ MRIcroGL / dcm2niix / AlizaMS / Python（nibabel, pydicom, nipype, heudiconv ほ
 | `0_Check_Environment` | 事前に一度 | 動作条件を満たしているか確認し、結果をファイルに出力します |
 | `1_Download_Image` | 一度だけ | イメージをダウンロードします（約 20 GB、40〜60 分） |
 | `2_Start_Lin4Neuro` | 毎回 | 共有フォルダを選んで起動し、ブラウザを開きます |
+| `2_Use_Terminal` | 必要なとき | 起動中の Lin4Neuro の中で、コマンドを使うためのターミナルを開きます |
 | `3_Stop_Lin4Neuro` | 毎回 | 終了します |
 
 ### 事前準備

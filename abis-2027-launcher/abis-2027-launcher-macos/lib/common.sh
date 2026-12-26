@@ -280,11 +280,39 @@ remove_leftover_container() {
 # rebuild shares almost no layers with the old one, and two ~38 GB images do
 # not fit in most Docker disks. Images of other repositories are never touched.
 # -a is required: without it, Docker 29 does not list untagged images.
+#
+# With the containerd image store (the default of new Docker 29 installs) a
+# build replaced by a pull of the same tag also loses its repository name, so
+# no listing by IMAGE_REPO finds it. 1_Download_Image therefore writes the ID
+# down before every pull (IMAGE_HISTORY, next to the launcher scripts).
+IMAGE_HISTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/abis_image_history.txt"
+
+# Write down an image ID. Failing (read-only folder) only means that this
+# build cannot be offered for removal later.
+remember_image_id() {
+  [ -n "$1" ] || return 0
+  grep -qxF "$1" "$IMAGE_HISTORY" 2>/dev/null && return 0
+  { printf '%s\n' "$1" >> "$IMAGE_HISTORY"; } 2>/dev/null
+  return 0
+}
+
+# The remembered IDs that still exist without any tag. One that has a tag is
+# either listed by IMAGE_REPO anyway or was given a name by the user: keep it.
+remembered_image_ids() {
+  [ -f "$IMAGE_HISTORY" ] || return 0
+  while IFS= read -r _hid; do
+    case "$_hid" in sha256:*) ;; *) continue ;; esac
+    _htags="$(docker image inspect -f '{{range .RepoTags}}{{.}} {{end}}' "$_hid" 2>/dev/null)" || continue
+    [ -z "$_htags" ] && printf '%s\n' "$_hid"
+  done < "$IMAGE_HISTORY"
+  return 0
+}
 
 # Full IDs of the older builds, one per line, no duplicates.
 old_image_ids() {
   _cur="$(get_image_id)"
-  docker images -a "$IMAGE_REPO" --no-trunc --format '{{.ID}}' 2>/dev/null | sort -u |
+  { docker images -a "$IMAGE_REPO" --no-trunc --format '{{.ID}}' 2>/dev/null
+    remembered_image_ids; } | sort -u |
     while IFS= read -r _id; do
       [ -n "$_id" ] && [ "$_id" != "$_cur" ] && printf '%s\n' "$_id"
     done

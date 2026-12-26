@@ -177,6 +177,7 @@ do not match `RELEASE_URL`.
 | `abis-2027-launcher-windows/lib/*.ps1` | **UTF-8 with BOM** | Windows PowerShell 5.1 reads a BOM-less `.ps1` using the system ANSI code page (CP932 on a Japanese Windows) and would show mojibake. |
 | `abis-2027-launcher-windows/*.bat` | **Shift-JIS (CP932), CRLF** | `cmd.exe` renders console output in the OEM code page, which is 932 on a Japanese Windows. Same convention as `setup.bat` in this repository. |
 | `abis-2027-launcher-macos/**` | **UTF-8, no BOM** | Terminal.app and bash 3.2 are UTF-8; a BOM would be executed as part of the first line. |
+| `abis_image_history.txt` | ASCII | Written by `1_Download_Image`: IDs of the images it had before each pull. With the containerd image store a replaced build has neither tag nor repository name left, and this is the only way to offer it for removal later. Remembered images that have a tag are never touched. Not in the archives. |
 | `abis_check_result.txt` | UTF-8 (BOM on Windows) | Written by the check script; opens correctly in Notepad and in chat clients. |
 
 One section is deliberately **English**: `[WSL2]` in the environment check.

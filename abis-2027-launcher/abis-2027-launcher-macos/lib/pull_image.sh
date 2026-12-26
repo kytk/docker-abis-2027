@@ -67,6 +67,7 @@ fi
 # current: always ask Docker Hub, and let it transfer only the layers that
 # actually changed. The ID taken here is compared with the one after the pull.
 BEFORE_ID="$(get_image_id)"
+remember_image_id "$BEFORE_ID"   # to find it again if the pull replaces it
 
 if [ -n "$BEFORE_ID" ]; then
   ANSWER="$(show_dialog "チュートリアル用のイメージはすでにこの Mac にあります:

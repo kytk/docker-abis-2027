@@ -59,6 +59,7 @@ fi
 # [2] Confirm
 # ---------------------------------------------------------------------------
 BEFORE_ID="$(get_image_id)"
+remember_image_id "$BEFORE_ID"   # to find it again if the pull replaces it
 
 if [ -n "$BEFORE_ID" ]; then
   write_block "チュートリアル用のイメージはすでにこの PC にあります:

@@ -20,6 +20,9 @@ abis-2027-launcher/test_result_*.txt
 abis_check_result.txt
 abis_check_result.txt.issues
 
+# Written by 1_Download_Image when it is run from the source folder
+abis_image_history.txt
+
 # macOS
 .DS_Store
 

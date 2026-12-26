@@ -166,8 +166,8 @@ release_build_tgz() {
 
     release_copy_tree "$src" "$stage/$name"
 
-    # Leftovers from Finder and from test runs of 0_Check_Environment.
-    find "$stage" \( -name .DS_Store -o -name '._*' -o -name abis_check_result.txt \) -delete
+    # Leftovers from Finder and from test runs of the launcher.
+    find "$stage" \( -name .DS_Store -o -name '._*' -o -name abis_check_result.txt -o -name abis_image_history.txt \) -delete
 
     # Version stamp and the participants' README (not kept in the source folder).
     release_write_files "$stage/$name" "$platform"
@@ -197,6 +197,7 @@ release_build_tgz() {
     echo "$list" | grep -q '/\._' && release_fail "AppleDouble (._*) entries in the archive"
     echo "$list" | grep -q 'DS_Store' && release_fail ".DS_Store in the archive"
     echo "$list" | grep -q 'abis_check_result' && release_fail "abis_check_result.txt in the archive"
+    echo "$list" | grep -q 'abis_image_history' && release_fail "abis_image_history.txt in the archive"
     echo "$list" | awk '{print $NF}' | grep -qv "^$name\(/\|$\)" && release_fail "entry outside $name/"
     echo "$list" | grep -E '\.(command|sh)$' | grep -qv '^-rwxr-xr-x' && release_fail "script without the executable bit"
 

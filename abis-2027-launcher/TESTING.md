@@ -46,13 +46,10 @@
 
 2026-12-26 の修正のうち、該当する OS の実機でまだ確認していないもの。
 
-- [ ] Windows、macOS: 同じタグの更新で前の版の削除を断り、`1_Download_Image` をもう一度実行すると、
-      「以前のチュートリアル環境が残っています」に「タグなし 1 個」と出て、承諾すると消える。
-- [ ] Windows: PowerShell 7 のコンソールから `9_Update_launcher.bat` を実行しても更新できる
-      （`common.ps1` の先頭で `PSModulePath` を直している）。
-- [ ] Windows、macOS: `2_Use_Terminal` を `exit` で閉じたとき、「What's next: Try Docker Debug」が出ない。
-- [ ] macOS: `settings-store.json` を読めないとき、`0_Check_Environment` に「(読み取れませんでした)」と
-      出て、Rosetta の警告は出ない。
+- [ ] Windows（containerd image store）: 同じタグの更新で前の版の削除を断り、`1_Download_Image` を
+      もう一度実行すると、「以前のチュートリアル環境が残っています」に「タグなし 1 個」と出て、
+      承諾すると消える。更新前のイメージの ID が `abis_image_history.txt` に記録されている。
+- [ ] macOS: 上と同じ。`docker info` の Storage Driver（`overlay2` か containerd か）も記録する。
 - [ ] Windows、macOS: Docker Desktop の Images 画面で、タグなしのイメージの表記が `<none>` か
       `<untagged>` か（案内文には両方を書いてある）。
 
@@ -183,11 +180,11 @@
 - [ ] `INSTALL_linux.md` のワンライナーで `~/abis-2027-launcher-linux` ができ、
       `README.txt` が表示される。各スクリプトのタイトルに版が出る。
 
-- [ ] `./make_release.sh` で両方のアーカイブが作られ、それぞれの `VERSION.txt` に
+- [ ] `./make_release.sh` で 3 つのアーカイブが作られ、それぞれの `VERSION.txt` に
       同じバージョンが入っている。公開後、同じ日に 2 回目を実行すると `.2` が付く。
 - [ ] ランチャーのフォルダに未コミットの変更があると、ビルド前に確認を求める。
 - [ ] `./publish_release.sh` で `kytk/abis-web-2027` に `launcher-<version>` が作られ、
-      `releases/latest/download/...` の 2 つの URL が新しいファイルを返す
+      `releases/latest/download/...` の 3 つの URL が新しいファイルを返す
       （スクリプトが sha256 を確認する）。
 
 ## macOS - 実機が必要

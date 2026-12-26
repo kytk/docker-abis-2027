@@ -43,8 +43,8 @@ trap 'rm -rf "$STAGE" "$CHECK"' EXIT
 # Without extended attributes; modes and mtimes kept.
 release_copy_tree "$SRC" "$STAGE/$NAME"
 
-# Leftovers from Finder and from test runs of 0_Check_Environment.
-find "$STAGE" \( -name .DS_Store -o -name '._*' -o -name abis_check_result.txt \) -delete
+# Leftovers from Finder and from test runs of the launcher.
+find "$STAGE" \( -name .DS_Store -o -name '._*' -o -name abis_check_result.txt -o -name abis_image_history.txt \) -delete
 
 # Version stamp and the participants' README (not kept in the source folder).
 release_write_files "$STAGE/$NAME" windows
@@ -80,6 +80,7 @@ echo
 echo "$LIST" | grep -q '__MACOSX\|/\._\|^\._' && fail "macOS metadata in the archive"
 echo "$LIST" | grep -q 'DS_Store' && fail ".DS_Store in the archive"
 echo "$LIST" | grep -q 'abis_check_result' && fail "abis_check_result.txt in the archive"
+echo "$LIST" | grep -q 'abis_image_history' && fail "abis_image_history.txt in the archive"
 echo "$LIST" | grep -q "^$NAME/" && fail "top-level $NAME/ folder in the archive"
 
 # Extract with bsdtar - the same libarchive as tar.exe on Windows - and

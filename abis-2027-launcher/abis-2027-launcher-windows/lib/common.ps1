@@ -343,12 +343,43 @@ function Remove-LeftoverContainer {
 # rebuild shares almost no layers with the old one, and two ~38 GB images do
 # not fit in most Docker disks. Images of other repositories are never touched.
 # -a is required: without it, Docker 29 does not list untagged images.
+#
+# With the containerd image store (the default of new Docker installs) a build
+# replaced by a pull of the same tag also loses its repository name, so no
+# listing by ImageRepo finds it. 1_Download_Image therefore writes the ID down
+# before every pull (ImageHistory, next to the .bat files; ASCII).
+$Script:ImageHistory = Join-Path (Split-Path -Parent $PSScriptRoot) 'abis_image_history.txt'
+
+# Write down an image ID. Failing (read-only folder) only means that this
+# build cannot be offered for removal later.
+function Add-ImageHistory {
+    param([string]$Id)
+    if (-not $Id) { return }
+    try {
+        if (Test-Path -LiteralPath $Script:ImageHistory) {
+            if (@(Get-Content -LiteralPath $Script:ImageHistory -ErrorAction Stop) -contains $Id) { return }
+        }
+        Add-Content -LiteralPath $Script:ImageHistory -Value $Id -Encoding Ascii -ErrorAction Stop
+    } catch { }
+}
+
+# The remembered IDs that still exist without any tag. One that has a tag is
+# either listed by ImageRepo anyway or was given a name by the user: keep it.
+function Get-RememberedImageIds {
+    if (-not (Test-Path -LiteralPath $Script:ImageHistory)) { return }
+    foreach ($line in @(Get-Content -LiteralPath $Script:ImageHistory -ErrorAction SilentlyContinue)) {
+        $id = $line.Trim()
+        if ($id -notlike 'sha256:*') { continue }
+        $tags = docker image inspect -f '{{range .RepoTags}}{{.}} {{end}}' $id 2>$null
+        if ($LASTEXITCODE -eq 0 -and -not "$tags".Trim()) { $id }
+    }
+}
 
 # Full IDs of the older builds, without duplicates.
 function Get-OldImageIds {
     $cur = Get-ImageId
-    $ids = docker images -a $Script:ImageRepo --no-trunc --format '{{.ID}}' 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $ids) { return @() }
+    $ids = @(docker images -a $Script:ImageRepo --no-trunc --format '{{.ID}}' 2>$null)
+    $ids += @(Get-RememberedImageIds)
     return @($ids | ForEach-Object { $_.Trim() } |
              Where-Object { $_ -and $_ -ne $cur } | Sort-Object -Unique)
 }

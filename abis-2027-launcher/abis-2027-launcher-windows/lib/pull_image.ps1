@@ -70,6 +70,7 @@ $runningNote
 # current: always ask Docker Hub, and let it transfer only the layers that
 # actually changed. The ID taken here is compared with the one after the pull.
 $beforeId = Get-ImageId
+Add-ImageHistory $beforeId   # to find it again if the pull replaces it
 
 if ($beforeId) {
     $answer = Show-Dialog -Buttons 'YesNo' -Icon 'Question' -Message @"

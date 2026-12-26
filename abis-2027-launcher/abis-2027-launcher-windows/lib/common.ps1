@@ -13,6 +13,13 @@
 # any text a native command writes to stderr (docker does this routinely) would
 # terminate the script, so every docker call is checked with $LASTEXITCODE.
 
+# Windows PowerShell started from PowerShell 7 (e.g. a .bat run in its console)
+# inherits a PSModulePath that lists PowerShell 7's modules first; those do not
+# load in 5.1, and Expand-Archive and others fail. Put the built-in ones first.
+if ($PSVersionTable.PSVersion.Major -le 5) {
+    $env:PSModulePath = (Join-Path $PSHOME 'Modules') + ';' + $env:PSModulePath
+}
+
 # =============================================================================
 # CONFIGURATION - review this section before distributing to participants
 # =============================================================================
@@ -77,6 +84,10 @@ $Script:ContainerReadyTimeout = 180   # until the image reports HEALTHCHECK "hea
 # A normal tab can be closed by accident with Ctrl+W, which hides the session
 # view mid-analysis. Set to $false to use the default browser instead.
 $Script:OpenInAppMode = $true
+
+# Archive that 9_Update_launcher installs: the published one, the same URL as in
+# INSTALL_windows.md. make_release.sh checks it against RELEASE_URL.
+$Script:UpdateUrl = 'https://github.com/kytk/abis-web-2027/releases/latest/download/abis-2027-launcher-windows.zip'
 
 # Launcher version, from the VERSION.txt that make_release.sh puts next to the
 # .bat files. Absent when the scripts are run from the repository.
@@ -331,11 +342,12 @@ function Remove-LeftoverContainer {
 # (<none>). 1_Download_Image removes them BEFORE pulling a new tag: a full
 # rebuild shares almost no layers with the old one, and two ~38 GB images do
 # not fit in most Docker disks. Images of other repositories are never touched.
+# -a is required: without it, Docker 29 does not list untagged images.
 
 # Full IDs of the older builds, without duplicates.
 function Get-OldImageIds {
     $cur = Get-ImageId
-    $ids = docker images $Script:ImageRepo --no-trunc --format '{{.ID}}' 2>$null
+    $ids = docker images -a $Script:ImageRepo --no-trunc --format '{{.ID}}' 2>$null
     if ($LASTEXITCODE -ne 0 -or -not $ids) { return @() }
     return @($ids | ForEach-Object { $_.Trim() } |
              Where-Object { $_ -and $_ -ne $cur } | Sort-Object -Unique)
@@ -344,13 +356,26 @@ function Get-OldImageIds {
 # Tags of the older builds ('26.12', 'latest'); <none> skipped.
 function Get-OldImageTags {
     $cur = Get-ImageId
-    $lines = docker images $Script:ImageRepo --no-trunc --format '{{.ID}} {{.Tag}}' 2>$null
+    $lines = docker images -a $Script:ImageRepo --no-trunc --format '{{.ID}} {{.Tag}}' 2>$null
     if ($LASTEXITCODE -ne 0 -or -not $lines) { return @() }
     $tags = foreach ($line in $lines) {
         $id, $tag = $line.Trim() -split ' ', 2
         if ($id -ne $cur -and $tag -and $tag -ne '<none>') { $tag }
     }
     return @($tags)
+}
+
+# What 1_Download_Image is about to remove, for its question: the tags and the
+# number of untagged builds ("26.12 / タグなし 2 個").
+function Get-OldImageSummary {
+    $parts = @()
+    $tags = @(Get-OldImageTags)
+    if ($tags.Count -gt 0) { $parts += ($tags -join ' ') }
+    $untagged = @(Get-OldImageIds | Where-Object {
+        -not (docker image inspect -f '{{range .RepoTags}}{{.}}{{end}}' $_ 2>$null)
+    }).Count
+    if ($untagged -gt 0) { $parts += "タグなし $untagged 個" }
+    return ($parts -join ' / ')
 }
 
 # $true if the container (running or not) was created from an older build.

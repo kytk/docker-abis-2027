@@ -22,10 +22,9 @@ fi
 # ---------------------------------------------------------------------------
 OLD_IDS="$(old_image_ids)"
 if [ -n "$OLD_IDS" ]; then
-  OLD_TAGS="$(old_image_tags | tr '\n' ' ' | sed 's/ *$//')"
-  [ -n "$OLD_TAGS" ] || OLD_TAGS="(タグなしの以前の版)"
+  OLD_SUMMARY="$(old_image_summary)"
   write_block "以前のチュートリアル環境がこの PC に残っています:
-  ${IMAGE_REPO} ${OLD_TAGS}
+  ${IMAGE_REPO} (${OLD_SUMMARY})
 
 新しい環境 (${IMAGE_TAG}) をダウンロードする前に、これを削除します。
 約 ${IMAGE_DISK_GB} GB 以上の空きができます (両方を置くと、ディスクが
@@ -48,7 +47,7 @@ if [ -n "$OLD_IDS" ]; then
       write_ok "削除しました。"
     else
       write_warn "一部を削除できませんでした。ダウンロードはこのまま続けます。"
-      write_info "あとで 'docker images ${IMAGE_REPO}' で確認し、古いものを 'docker image rm' で削除してください。"
+      write_info "あとで 'docker images -a ${IMAGE_REPO}' で確認し、古いものを 'docker image rm' で削除してください。"
     fi
   else
     write_warn "以前の版を残したままダウンロードします。ディスクの空きにご注意ください。"

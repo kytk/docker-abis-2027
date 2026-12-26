@@ -20,8 +20,7 @@ if (-not (Confirm-DockerReady)) {
 # ---------------------------------------------------------------------------
 $oldIds = Get-OldImageIds
 if ($oldIds.Count -gt 0) {
-    $oldTags = (Get-OldImageTags) -join ' '
-    if (-not $oldTags) { $oldTags = '(タグなしの以前の版)' }
+    $oldSummary = Get-OldImageSummary
     $usesOld = Test-ContainerUsesOldImage
     $runningNote = ''
     if ($usesOld -and (Get-ContainerState) -eq 'running') {
@@ -34,7 +33,7 @@ if ($oldIds.Count -gt 0) {
     $answer = Show-Dialog -Buttons 'YesNo' -Icon 'Question' -Message @"
 以前のチュートリアル環境がこのパソコンに残っています:
 
-  $($Script:ImageRepo) $oldTags
+  $($Script:ImageRepo) ($oldSummary)
 
 新しい環境 ($($Script:ImageTag)) をダウンロードする前に、これを削除します。
 約 $($Script:ImageDiskGB) GB 以上の空きができます (両方を置くと、ディスクが
@@ -206,10 +205,10 @@ if ($beforeId) {
         } else {
             Write-Warn '削除できませんでした。Lin4Neuro が起動中かもしれません。'
             Write-Info '「3_Stop_Lin4Neuro」で終了してから、Docker Desktop の Images 画面で'
-            Write-Info '<none> と表示されているイメージを削除してください。'
+            Write-Info 'タグのないイメージ (<none> または <untagged> の行) を削除してください。'
         }
     } else {
-        Write-Info '前の版は Docker Desktop の Images 画面 (<none> の行) から削除できます。'
+        Write-Info '前の版は Docker Desktop の Images 画面 (<none> または <untagged> の行) から削除できます。'
     }
 }
 

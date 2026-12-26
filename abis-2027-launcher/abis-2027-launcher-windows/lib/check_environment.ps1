@@ -25,7 +25,6 @@ Add-Line 'ABiS Lin4Neuro 動作環境チェック'
 Add-Line ("作成日時: {0}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))
 Add-Line ("ランチャーの版: {0}" -f $Script:LauncherVersion)
 Add-Line ("イメージの版  : {0}" -f $Script:ImageName)
-Add-Line ("必要なイメージ: {0}" -f $Script:ImageName)
 Add-Line ''
 
 # ---------------------------------------------------------------------------

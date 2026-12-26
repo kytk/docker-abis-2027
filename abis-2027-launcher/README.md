@@ -30,6 +30,7 @@ assets are. See "Before distributing" step 5.
 | `3_Stop_Lin4Neuro` | every session | `docker stop` (the container is removed by `--rm`), then offers to quit Docker Desktop. |
 | `4_Configure_WSL` (Windows) | when `0_Check_Environment` says the memory is too small | Shows `%USERPROFILE%\.wslconfig`, sets `memory` / `swap` in `[wsl2]`, restarts WSL. Run again to undo. |
 | `4_Configure_Docker` (macOS) | when `0_Check_Environment` says the memory is too small or Rosetta is off, or an exFAT share folder gives write errors | Lists `MemoryMiB`, `SwapMiB`, (Apple Silicon) `UseVirtualizationFrameworkRosetta` and `FileSharingTypeMac` = `grpcfuse` in a multi-select list; the participant picks which to change (the recommended ones are preselected, gRPC FUSE never), and Docker Desktop's `settings-store.json` is edited and Docker Desktop restarted. An item changed before is offered as "undo" instead, one by one. |
+| `9_Update_launcher` | when a new launcher is announced | Downloads the published archive, compares `VERSION.txt`, asks, and replaces the launcher files. Points to `1_Download_Image` if the image tag changed. |
 
 ## Design decisions
 
@@ -148,6 +149,26 @@ the share folder and GPU mode are those of `2_Start_Lin4Neuro`.
   **push the image before publishing the launcher**.
 - Windows: the `.bat` reopens itself in Windows Terminal if installed, and the
   `.ps1` switches the console to UTF-8 (`chcp 65001`) before `docker exec`.
+
+### `9_Update_launcher`
+
+Fetches the same archive as the `INSTALL_*.md` one-liner (`UPDATE_URL` in
+`common.sh`, `$Script:UpdateUrl` in `common.ps1`), so nothing else has to be
+published. `make_release.sh` stops if these URLs or the ones in `INSTALL_*.md`
+do not match `RELEASE_URL`.
+
+- It updates only if the published `version:` is **newer**. An archive
+  replaced under the same version number is not picked up: give it a new one.
+- It refuses to run without `VERSION.txt`, i.e. in this source folder.
+- Nothing is changed until the archive has been downloaded, extracted and
+  checked. `VERSION.txt` is copied last, so an interrupted update is repaired
+  by running it again.
+- `[0-9]_*` scripts and files in `lib/` that the new version no longer has are
+  deleted; other files in the folder are kept.
+- It replaces itself while running. `bash` and PowerShell have read the script
+  by then, but `cmd.exe` reads a `.bat` line by line: `9_Update_launcher.bat`
+  is therefore one `( ... exit /b )` block. Keep it that way.
+- Launchers released before this script existed need the one-liner once more.
 
 ### Encoding rules - do not change these by accident
 
@@ -302,7 +323,7 @@ To edit a `.bat`, convert to UTF-8 first and convert back afterwards:
 
 `abis-2027-launcher-linux/` has the same steps as `0`-`3` as plain `.sh`
 files run from a terminal (`bash 2_Start_Lin4Neuro.sh [share-folder]`), plus
-`2_Start_Lin4Neuro_GPU.sh` (below). It is
+`2_Start_Lin4Neuro_GPU.sh` (below) and `9_Update_launcher.sh`. It is
 terminal-only: questions are `[y/N]`, and the share folder is an argument or
 typed in (Tab completion, an absent folder can be created). It assumes Docker
 Engine installed natively (Docker Desktop for Linux is only noted in the
@@ -334,8 +355,11 @@ GPU or warns. The GPU is fixed when the container is created, so reconnecting
 to a running container warns when the mode differs (`HostConfig.DeviceRequests`).
 In the image the CUDA builds of FSL use it (`eddy_cuda`, `bedpostx_gpu`,
 `probtrackx2_gpu`, `xfibres_gpu`, `mmorf_cuda`; `eddy_cuda` resolves the
-host's `libcuda.so.1`); FreeSurfer's PyTorch is the CPU build
-(`torch 2.1.2+cpu`), so SynthSeg / SynthMorph do not. Checked on Ubuntu 24.04
+host's `libcuda.so.1`). `eddy_cuda` is only in `$FSLDIR/bin`, not on PATH;
+`eddy` picks it when there is a GPU, so participants are told to run `eddy`.
+`eddy` and `bedpostx_gpu` were seen computing on the RTX 5060 Ti (2026-12-26).
+FreeSurfer's PyTorch is the CPU build (`torch 2.1.2+cpu`), so SynthSeg /
+SynthMorph do not use the GPU. Checked on Ubuntu 24.04
 with an RTX 5060 Ti and NVIDIA Container Toolkit 1.20.3 on 2026-12-20.
 
 **Release.** `make_release.sh` builds `abis-2027-launcher-linux.tar.gz` with
@@ -364,6 +388,7 @@ abis-2027-launcher-windows/       abis-2027-launcher-macos/
   2_Use_Terminal.bat                2_Use_Terminal.command
   3_Stop_Lin4Neuro.bat              3_Stop_Lin4Neuro.command
   4_Configure_WSL.bat               4_Configure_Docker.command
+  9_Update_launcher.bat             9_Update_launcher.command
   (VERSION.txt, README.txt)         (VERSION.txt, README.txt)
   lib/common.ps1                    lib/common.sh
   lib/check_environment.ps1         lib/check_environment.sh
@@ -372,6 +397,7 @@ abis-2027-launcher-windows/       abis-2027-launcher-macos/
   lib/open_terminal.ps1             lib/open_terminal.sh
   lib/stop_lin4neuro.ps1            lib/stop_lin4neuro.sh
   lib/configure_wsl.ps1             lib/configure_docker.sh
+  lib/update_launcher.ps1           lib/update_launcher.sh
                                     lib/docker_settings.js
 ```
 

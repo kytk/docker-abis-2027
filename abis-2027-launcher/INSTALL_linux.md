@@ -25,6 +25,7 @@ Docker Engine（`docker` コマンド）があらかじめ必要です。
    | `bash 2_Start_Lin4Neuro_GPU.sh [共有フォルダ]` | NVIDIA の GPU を使えるようにして起動する |
    | `bash 2_Use_Terminal.sh` | 解析環境の起動中に、コンテナの中のシェルを開く |
    | `bash 3_Stop_Lin4Neuro.sh` | 講習のたびに、解析環境を終了する |
+   | `bash 9_Update_launcher.sh` | ランチャー自体を新しい版に更新する |
 
    `2_Use_Terminal` で開いたターミナルを閉じても、実行中のコマンドは続きます。もう一度
    `2_Use_Terminal` を実行すると、同じ画面に戻れます。
@@ -44,11 +45,16 @@ Docker Engine（`docker` コマンド）があらかじめ必要です。
   sudo systemctl restart docker
   ```
 
-GPU を使うのは FSL の `eddy_cuda`、`bedpostx_gpu`、`probtrackx2_gpu` などです。
+GPU を使うのは FSL の `eddy`（GPU があれば自動で GPU 版の `eddy_cuda` が動きます）、`bedpostx_gpu`、`probtrackx2_gpu` などです。
 FreeSurfer（SynthSeg など）はこのイメージでは GPU を使いません。
 GPU がなくてもチュートリアルはすべて `2_Start_Lin4Neuro.sh` で行えます。
 
 ## ランチャーを新しくするとき
 
-同じ 1 行をもう一度実行してください。ランチャーのファイルが上書きされます。
+`bash 9_Update_launcher.sh` を実行してください。公開されている最新の版を調べ、新しい版が
+あれば、確認のうえで更新します。共有フォルダと解析環境（イメージ）は変更しません。
+「解析環境も新しくなりました」と表示されたら、続けて `bash 1_Download_Image.sh` を実行してください。
+
+フォルダに `9_Update_launcher.sh` がない場合（以前の版）や、更新がうまくいかない場合は、
+入手したときと同じ 1 行をもう一度実行してください。ランチャーのファイルが上書きされます。
 いま使っている版は、フォルダの中の `README.txt` の「版」の行で確認できます。

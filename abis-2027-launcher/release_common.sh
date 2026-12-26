@@ -27,8 +27,25 @@ release_image_tag() {
     printf '%s' "$mac"
 }
 
+# The download URLs in the launchers (9_Update_launcher) and in INSTALL_*.md
+# must be the ones the archives are published at.
+release_check_urls() {
+    local o url f
+    for o in macos linux windows; do
+        url="$RELEASE_URL/latest/download/abis-2027-launcher-$o"
+        case "$o" in
+            windows) url="$url.zip";    f="lib/common.ps1" ;;
+            *)       url="$url.tar.gz"; f="lib/common.sh" ;;
+        esac
+        for f in "abis-2027-launcher-$o/$f" "INSTALL_$o.md"; do
+            grep -qF "$url" "$RELEASE_HERE/$f" || release_fail "$f does not have the download URL $url"
+        done
+    done
+}
+
 # Fill in RELEASE_* if make_release.sh did not.
 release_init() {
+    release_check_urls
     : "${RELEASE_VERSION:=$(date +%Y.%m.%d)}"
     : "${RELEASE_BUILT:=$(date '+%Y-%m-%d %H:%M %Z')}"
     if [ -z "${RELEASE_COMMIT:-}" ]; then

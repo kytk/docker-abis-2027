@@ -26,7 +26,6 @@ add_line "ABiS Lin4Neuro 動作環境チェック"
 add_line "作成日時: $(date '+%Y-%m-%d %H:%M:%S')"
 add_line "ランチャーの版: ${LAUNCHER_VERSION}"
 add_line "イメージの版  : ${IMAGE_NAME}"
-add_line "必要なイメージ: ${IMAGE_NAME}"
 add_line ""
 
 # ---------------------------------------------------------------------------
@@ -130,7 +129,10 @@ else
     SETTINGS_SET_BY=""
     [ -f "$DOCKER_SETTINGS_ORIGINAL" ] && SETTINGS_SET_BY=" (set by 4_Configure_Docker)"
     add_line "  設定ファイル : $(printf '%s' "$SETTINGS_NOW" | tr '\n' ' ')${SETTINGS_SET_BY}"
-    if is_apple_silicon && [ "$(printf '%s\n' "$SETTINGS_NOW" | docker_settings_value UseVirtualizationFrameworkRosetta)" != "true" ]; then
+    if [ -z "$SETTINGS_NOW" ]; then
+      # Unreadable (e.g. macOS denied access): says nothing about Rosetta.
+      add_line "                 (読み取れませんでした)"
+    elif is_apple_silicon && [ "$(printf '%s\n' "$SETTINGS_NOW" | docker_settings_value UseVirtualizationFrameworkRosetta)" != "true" ]; then
       add_warning "Docker で Rosetta が使われていません。「4_Configure_Docker」を実行すると有効にでき、解析がかなり速くなります。"
     fi
   else

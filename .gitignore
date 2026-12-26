@@ -12,6 +12,17 @@ abis-2027-launcher/abis-2027-launcher-linux.tar.gz
 abis-2027-launcher/abis-2027-launcher-macos.tar.gz
 abis-2027-launcher/abis-2027-launcher-windows.zip
 
+# Launcher: working notes and test results, kept locally only
+abis-2027-launcher/DISCUSSION.md
+abis-2027-launcher/test_result_*.txt
+
+# Written by 0_Check_Environment when it is run from the source folder
+abis_check_result.txt
+abis_check_result.txt.issues
+
+# macOS
+.DS_Store
+
 CLAUDE.md
 LOG.md
 

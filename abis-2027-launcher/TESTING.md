@@ -4,6 +4,58 @@
 コマンドをスタブに置き換えて実行したもので、確認できているのはロジックと構文であり、
 実際のダイアログではない。それ以外はすべて実機での確認が必要。
 
+## 結果の書き方
+
+テストの結果は、この文書には書き込まず、テストした OS ごとのファイルに書き出す。
+同時にテストしても衝突せず、あとで 3 つを並べて比べられる。
+
+| テストした環境 | 結果のファイル（Markdown で書く） |
+|---|---|
+| Windows | `test_result_windows.txt` |
+| macOS | `test_result_macos.txt` |
+| Linux | `test_result_linux.txt` |
+
+- 書き込むのは自分の OS のファイルだけにする。WSL の Ubuntu での結果は Windows のファイルに書く。
+- 再テストのときは、ファイルを最新の結果で書き直す（git には入れないので、
+  残したい以前の結果は書き直す前に別名で保存する）。
+- この文書を書き換えるのは、項目の追加・削除や手順の誤りを直すときだけ。
+  チェックボックスは空欄のままにし、日付や結果の注記も書かない（毎回使うテンプレートのため）。
+
+結果のファイルには、次の見出しをこの順で書く。
+
+1. **テスト環境**: 日付、OS と機種、メモリ、GPU、Docker の版、ランチャーの版
+   （`VERSION.txt`。未公開なら commit と未コミットの変更の有無）、イメージの ID か digest
+2. **テスト方法**: 差し替えたもの（ダイアログ、ブラウザ、設定ファイルなど）と、見ていないもの
+3. **修正が必要な問題**: 1 件ごとに、症状、原因、再現手順、修正案（ファイルと関数）、
+   修正案を試したか、ほかの OS にも当てはまりそうか
+4. **判断が必要なこと**: 不具合とは言えないが、講師が決めること
+5. **結果**: 項目ごとに「内容・区分・結果」の表。区分は次のどちらかにする
+   - **実機**: 実際の Docker と OS で動作を確認した
+   - **模擬**: 一部を差し替えて、ロジックだけを確認した（実機確認の代わりにならない）
+6. **未確認**: 実施しなかった項目と、その理由
+
+テストした人は、ランチャーのソースを直さずに結果だけを書く。修正は 3 つの結果がそろってから
+まとめて行う。
+
+1. 3 つの「修正が必要な問題」を集め、同じ原因のものを 1 つにまとめる。
+2. 1 つの OS で見つかった問題も、ほかの 2 つの OS の同じ処理を確認し、必要なら一緒に直す。
+3. 修正の内容と理由を `../LOG.md` に書く。
+4. 直した環境で試せない修正は、下の「修正後の再確認」に加える。確認できたら消す。
+
+## 修正後の再確認
+
+2026-12-26 の修正のうち、該当する OS の実機でまだ確認していないもの。
+
+- [ ] Windows、macOS: 同じタグの更新で前の版の削除を断り、`1_Download_Image` をもう一度実行すると、
+      「以前のチュートリアル環境が残っています」に「タグなし 1 個」と出て、承諾すると消える。
+- [ ] Windows: PowerShell 7 のコンソールから `9_Update_launcher.bat` を実行しても更新できる
+      （`common.ps1` の先頭で `PSModulePath` を直している）。
+- [ ] Windows、macOS: `2_Use_Terminal` を `exit` で閉じたとき、「What's next: Try Docker Debug」が出ない。
+- [ ] macOS: `settings-store.json` を読めないとき、`0_Check_Environment` に「(読み取れませんでした)」と
+      出て、Rosetta の警告は出ない。
+- [ ] Windows、macOS: Docker Desktop の Images 画面で、タグなしのイメージの表記が `<none>` か
+      `<untagged>` か（案内文には両方を書いてある）。
+
 ## 確認済み [auto]
 
 - 6 つの `.ps1` ファイルがすべてパースできる（PowerShell 7 のパーサー）。
@@ -56,8 +108,8 @@
   `git status` がすべて動くので、2025 年の回避策（git 用に別途 WSL を入れる）は
   不要になった。
 
-以下はまだ確認が必要な項目。配布用 zip、Apple Silicon、あるいは意図的に壊した
-条件が必要なもの。
+以下は、テストのたびに実機で確認する項目。配布用 zip、Apple Silicon、あるいは意図的に
+壊した条件が必要なものを含む。
 
 ## Windows - 実機が必要
 
@@ -96,7 +148,7 @@
       メッセージではなく `none installed` と表示される。
 - [ ] `INSTALL_windows.md` の PowerShell ワンライナーをクリーンな PC の Windows
       PowerShell 5.1 に貼り付けると、`%USERPROFILE%\abis-2027-launcher-windows` が
-      作成されてエクスプローラーで開く。5 つの `.bat` がダブルクリックで
+      作成されてエクスプローラーで開く。7 つの `.bat` がダブルクリックで
       **SmartScreen や「ファイルを開く - セキュリティの警告」が出ずに**実行できる。
       Windows 10 と Windows 11 で確認し、手元にあれば Smart App Control を有効に
       した Windows 11 でも確認する。
@@ -110,7 +162,7 @@
 - [ ] ユーザー名に日本語や空白を含む場合でも、ワンライナーと `.bat` が動く。
 - [ ] 代替手順: ブラウザでダウンロードした zip も「ブロックの解除」をすれば動く。
 - [ ] `abis-2027-launcher-windows.zip` をエクスプローラーの「すべて展開」で展開すると、
-      5 つの `.bat` と `lib` を含む `abis-2027-launcher-windows` フォルダが 1 つだけ
+      7 つの `.bat` と `lib` を含む `abis-2027-launcher-windows` フォルダが 1 つだけ
       でき、その中に同名のフォルダが二重に**できない**。
 - [ ] `.bat` のウィンドウタイトルに日本語が正しく表示される（Shift-JIS + CP932）。
 - [ ] コンソールのコードページが 932 でない環境（例: 英語版 Windows）で確認する -
@@ -141,7 +193,7 @@
 ## macOS - 実機が必要
 
 - [ ] `INSTALL_macos.md` のワンライナーをクリーンな Mac のターミナルに貼り付けると、
-      `~/abis-2027-launcher-macos` が作成されて Finder で開く。5 つの `.command` が
+      `~/abis-2027-launcher-macos` が作成されて Finder で開く。7 つの `.command` が
       ダブルクリックで **Gatekeeper の確認なしに**実行できる（macOS 15 Sequoia 以降）。
 - [ ] ワンライナーをもう一度実行するとランチャーが上書きされ、
       `abis_check_result.txt` は残る。
@@ -171,10 +223,9 @@
 - [ ] ダウンロード中ずっと `caffeinate` で Mac がスリープしない。
 - [ ] Chrome または Edge が `--app` モードで開く。どちらも入っていない場合は
       Safari で普通に URL が開く。
-- [x] `osascript -l JavaScript lib/docker_settings.js get "<settings-store.json>"`
-      で値が表示される（2026-10-13、実機の Mac: MemoryMiB=8192、SwapMiB=1024、
-      UseVirtualizationFrameworkRosetta=true で、ファイルの内容と一致）。
-      実機での書き込み（`set`）は `4_Configure_Docker` 経由でまだ確認が必要。
+- [ ] `osascript -l JavaScript lib/docker_settings.js get "<settings-store.json>"`
+      で値が表示され、ファイルの内容（MemoryMiB、SwapMiB、UseVirtualizationFrameworkRosetta）と
+      一致する。書き込み（`set`）は `4_Configure_Docker` で確認する。
 - [ ] Rosetta オフ・メモリがデフォルトの Apple Silicon Mac での
       `4_Configure_Docker`: memory / swap / Rosetta の変更を提案し、Docker Desktop
       を終了して書き込み、再起動する。Settings -> Resources と General に新しい値が
@@ -200,35 +251,35 @@
 
 ## Linux - GPU
 
-- [x] `2_Start_Lin4Neuro_GPU.sh`（Ubuntu 24.04、RTX 5060 Ti、NVIDIA Container Toolkit 1.20.3、
-      2026-12-20）: GPU の確認 → `--gpus all` 付きで起動 → コンテナ内の `nvidia-smi -L` で
+- [ ] `2_Start_Lin4Neuro_GPU.sh`（NVIDIA の GPU と Container Toolkit がある PC）:
+      GPU の確認 → `--gpus all` 付きで起動 → コンテナ内の `nvidia-smi -L` で
       GPU 名が出る。GPU ありのコンテナに `2_Start_Lin4Neuro.sh` で再接続すると
       「GPU ありで起動されています」、GPU なしのコンテナに GPU 版で再接続すると
       「GPU なしで起動されています … 3_Stop で終了してから」と出る。
 - [ ] NVIDIA ドライバがない PC で、GPU 版が「GPU ドライバが見つかりません」で止まる。
 - [ ] Container Toolkit がない（または Docker に未設定の）PC で、GPU 版が
       インストール手順 / `nvidia-ctk runtime configure` を案内して止まる。
-- [ ] GPU 版で起動したコンテナで `eddy_cuda` や `bedpostx_gpu` が実際に GPU で動く
+- [ ] GPU 版で起動したコンテナで `eddy`（`eddy_cuda` が自動で選ばれる）や `bedpostx_gpu` が実際に GPU で動く
       （RTX 50 系は FSL の CUDA ビルドが対応しているかも確認）。
 
 ## 2_Use_Terminal - 実機が必要
 
-- [x] Linux (2026-12-26、イメージ 27.01): 起動中に `brain`・共有フォルダで開き、
+- [ ] Linux: 起動中に `brain`・共有フォルダで開き、
       `日本語.txt` がそのまま表示され、`recon-all` / `fslmaths` / `fsleyes` に PATH が通り、
       `DISPLAY=:1` に接続できる。`exit` してもコンテナは残る。シェルを開いたまま
       `docker stop abis` すると「Lin4Neuro が終了したため」と出る。起動していないときは
       2_Start を案内して終了コード 1。
-- [x] Linux、tmux 版 (2026-12-26、27.01 に tmux の RUN を重ねた一時イメージ): 閉じてもジョブが続き、
+- [ ] Linux: 閉じてもジョブが続き、
       開き直すと同じ画面に戻る。2 つ目を開くと 1 つ目は `[detached ...]` で終わる。`exit`、
-      使用中のコンテナ停止、tmux のないイメージでの案内、日本語の表示。macOS 版のスクリプトも
-      Linux 上で同じ動作 (Docker.app の有無の確認だけ外して実行)。
+      使用中のコンテナ停止、tmux のないイメージでの案内、日本語の表示も確認する。
 - [ ] Lin4Neuro が起動していないとき: 「先に 2_Start_Lin4Neuro を実行」と出て終わる
       (Docker が止まっているときも同じ)。
 - [ ] 起動中: プロンプトが `brain@...:~/share` で、`which recon-all fslmaths` が desktop の端末と同じ結果になる。
 - [ ] `fsleyes &` の窓が noVNC のデスクトップに出る (`DISPLAY=:1`)。
 - [ ] GPU 版 (Linux) の起動中: シェルで `nvidia-smi` が GPU を表示する。
 - [ ] `exit` で閉じても Lin4Neuro は止まらない。
-- [ ] 2 つ目を開くと同じ画面がそちらに移り、1 つ目は `[detached ...]` と出て終わる。
+- [ ] 2 つ目を開くと同じ画面がそちらに移り、1 つ目は `[detached ...]` と出て終わる
+      (Windows では 1 つ目のウィンドウがそのまま閉じる)。
 - [ ] マウスホイールで過去の出力をさかのぼれる。文字の選択は Windows / Linux は Shift、
       macOS の Terminal.app は fn を押しながらドラッグ (コピーして貼り付けられること)。
 - [ ] tmux のない古いイメージでは「イメージが古いため」と出て終わる。
@@ -242,6 +293,23 @@
       (`chcp 65001`)。
 - [ ] Windows: ランチャーのフォルダのパスに空白・日本語があっても wt 経由で起動できる。
 - [ ] macOS: Terminal.app で開き、`exit` のあと「このウィンドウは閉じてかまいません」と出る。
+
+## 9_Update_launcher - 実機が必要
+
+`VERSION.txt` の `version:` を古い日付（例: `2026.01.01`）に書き換えると、公開中の版への
+更新を試せる。公開中の版にも `9_Update_launcher` が入っている必要がある。
+
+- [ ] Windows（PowerShell 5.1）と macOS: 古い版から更新すると、確認のダイアログの後に
+      ファイルが置き換わり、`README.txt` とタイトルの版が新しくなる。
+- [ ] Windows: `.bat` 自身も置き換わる更新で、終了時に「バッチ ファイルが見つかりません」
+      などのエラーが出ずにウィンドウが閉じる。
+- [ ] Windows: 更新後の `.bat` が SmartScreen の警告なしに動く。macOS: 更新後の
+      `.command` が Gatekeeper の確認なしに動き、実行ビットが付いている。
+- [ ] もう一度実行すると「ランチャーは最新です」と表示される。
+- [ ] ダイアログで「いいえ」（macOS は No）を選ぶと、何も変わらない。
+- [ ] ネットワークなしで実行すると、変更していない旨を表示して終わる。
+- [ ] `abis_check_result.txt` や、参加者がフォルダに置いたファイルが残る。
+- [ ] Windows: ユーザー名に日本語や空白を含む場合でも更新できる。
 
 ## 両プラットフォーム共通
 
@@ -257,13 +325,13 @@
 - [ ] 外付けドライブを選んだ後に取り外す: 空の共有フォルダができるのではなく、
       失敗がはっきり報告される。
 - [ ] デスクトップ内でのチュートリアル全体のスモークテスト: FSLeyes、Freeview、
-      AlizaMS、SPM25、CONN、短い `recon-all -autorecon1`。
+      AlizaMS、SPM26、CONN、短い `recon-all -autorecon1`。
 - [ ] イメージが既にあり Docker Hub 側も変わっていない状態で `1_Download_Image`:
       pull が実行され、結果は「イメージは最新版です」となり、削除の提案は出ない。
 - [ ] 同じタグで再ビルドしたイメージを push してから `1_Download_Image` を実行する:
       変更されたレイヤーだけがダウンロードされ、前のビルドを削除するか尋ねられる。
-      1 回目は断り（`<none>` のイメージが残る）、次に承諾する（`docker images` に
-      表示されなくなる）。
+      1 回目は断り（`<none>` のイメージが残る）、次に承諾する（`docker images -a` に
+      表示されなくなる。Docker 29 は `-a` がないとタグなしのイメージを表示しない）。
 - [ ] 同じことを `2_Start_Lin4Neuro` 起動中に行う: 前のビルドの削除は失敗し、
       先に Lin4Neuro を停止するようメッセージが出る。
 - [ ] ネットワークなし・イメージありの状態で `1_Download_Image`: メッセージは

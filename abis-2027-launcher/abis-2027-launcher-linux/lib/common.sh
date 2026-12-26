@@ -61,6 +61,10 @@ CONTAINER_READY_TIMEOUT=180
 # installed, so that Ctrl+W cannot close the session view by accident.
 OPEN_IN_APP_MODE="true"
 
+# Archive that 9_Update_launcher installs: the published one, the same URL as in
+# INSTALL_linux.md. make_release.sh checks it against RELEASE_URL.
+UPDATE_URL="https://github.com/kytk/abis-web-2027/releases/latest/download/abis-2027-launcher-linux.tar.gz"
+
 LAUNCHER_VERSION="$(sed -n 's/^version:[[:space:]]*//p' "$(dirname "${BASH_SOURCE[0]}")/../VERSION.txt" 2>/dev/null | tr -d '\r' | head -1)"
 [ -n "$LAUNCHER_VERSION" ] || LAUNCHER_VERSION="dev"
 
@@ -270,11 +274,12 @@ remove_leftover_container() {
 # (<none>). 1_Download_Image removes them BEFORE pulling a new tag: a full
 # rebuild shares almost no layers with the old one, and two ~38 GB images do
 # not fit in most Docker disks. Images of other repositories are never touched.
+# -a is required: without it, Docker 29 does not list untagged images.
 
 # Full IDs of the older builds, one per line, no duplicates.
 old_image_ids() {
   _cur="$(get_image_id)"
-  docker images "$IMAGE_REPO" --no-trunc --format '{{.ID}}' 2>/dev/null | sort -u |
+  docker images -a "$IMAGE_REPO" --no-trunc --format '{{.ID}}' 2>/dev/null | sort -u |
     while IFS= read -r _id; do
       [ -n "$_id" ] && [ "$_id" != "$_cur" ] && printf '%s\n' "$_id"
     done
@@ -284,13 +289,28 @@ old_image_ids() {
 # Tags of the older builds ("26.12", "latest"), one per line; <none> skipped.
 old_image_tags() {
   _cur="$(get_image_id)"
-  docker images "$IMAGE_REPO" --no-trunc --format '{{.ID}} {{.Tag}}' 2>/dev/null |
+  docker images -a "$IMAGE_REPO" --no-trunc --format '{{.ID}} {{.Tag}}' 2>/dev/null |
     while read -r _id _tag; do
       [ "$_id" = "$_cur" ] && continue
       [ "$_tag" = "<none>" ] && continue
       printf '%s\n' "$_tag"
     done
   return 0
+}
+
+# What 1_Download_Image is about to remove, for its question: the tags and the
+# number of untagged builds ("26.12 / タグなし 2 個").
+old_image_summary() {
+  _tags="$(old_image_tags | tr '\n' ' ' | sed 's/ *$//')"
+  _untagged=0
+  for _id in $(old_image_ids); do
+    [ -z "$(docker image inspect -f '{{range .RepoTags}}{{.}}{{end}}' "$_id" 2>/dev/null)" ] && _untagged=$((_untagged + 1))
+  done
+  if [ "$_untagged" -gt 0 ]; then
+    printf '%s' "${_tags}${_tags:+ / }タグなし ${_untagged} 個"
+  else
+    printf '%s' "$_tags"
+  fi
 }
 
 # 0 if the container (running or not) was created from an older build.
@@ -498,7 +518,9 @@ print_terminal_notes() {
 # which is all they need (checked 2026-12-20: eddy_cuda resolves libcuda.so.1).
 # FreeSurfer's PyTorch in the image is the CPU build (torch 2.1.2+cpu), so
 # SynthSeg / SynthMorph do not use the GPU.
-GPU_TOOLS_TEXT="eddy_cuda、bedpostx_gpu、probtrackx2_gpu (FSL)"
+# "eddy" runs eddy_cuda when it finds a GPU; eddy_cuda itself is not on PATH
+# (only in $FSLDIR/bin), so participants are told "eddy".
+GPU_TOOLS_TEXT="eddy、bedpostx_gpu、probtrackx2_gpu (FSL)"
 NVIDIA_TOOLKIT_URL="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html"
 
 # Host side: the NVIDIA driver and the NVIDIA Container Toolkit. Explains

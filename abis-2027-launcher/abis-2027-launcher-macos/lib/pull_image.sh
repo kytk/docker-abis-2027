@@ -20,8 +20,7 @@ fi
 # ---------------------------------------------------------------------------
 OLD_IDS="$(old_image_ids)"
 if [ -n "$OLD_IDS" ]; then
-  OLD_TAGS="$(old_image_tags | tr '\n' ' ' | sed 's/ *$//')"
-  [ -n "$OLD_TAGS" ] || OLD_TAGS="(タグなしの以前の版)"
+  OLD_SUMMARY="$(old_image_summary)"
   RUNNING_NOTE=""
   if container_uses_old_image && [ "$(get_container_state)" = "running" ]; then
     RUNNING_NOTE="
@@ -31,7 +30,7 @@ if [ -n "$OLD_IDS" ]; then
   fi
   ANSWER="$(show_dialog "以前のチュートリアル環境がこの Mac に残っています:
 
-  ${IMAGE_REPO} ${OLD_TAGS}
+  ${IMAGE_REPO} (${OLD_SUMMARY})
 
 新しい環境 (${IMAGE_TAG}) をダウンロードする前に、これを削除します。
 約 ${IMAGE_DISK_GB} GB 以上の空きができます (両方を置くと、ディスクが
@@ -191,10 +190,10 @@ if [ -n "$BEFORE_ID" ]; then
     else
       write_warn "削除できませんでした。Lin4Neuro が起動中かもしれません。"
       write_info "「3_Stop_Lin4Neuro」で終了してから、Docker Desktop の Images 画面で"
-      write_info "<none> と表示されているイメージを削除してください。"
+      write_info "タグのないイメージ (<none> または <untagged> の行) を削除してください。"
     fi
   else
-    write_info "前の版は Docker Desktop の Images 画面 (<none> の行) から削除できます。"
+    write_info "前の版は Docker Desktop の Images 画面 (<none> または <untagged> の行) から削除できます。"
   fi
 fi
 

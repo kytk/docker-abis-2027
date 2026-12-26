@@ -504,6 +504,14 @@ COPY --chown=brain:brain build/home/fcitx5/ /home/brain/.config/fcitx5/
 # Placed this late so that changing it rebuilds only the last few layers.
 COPY build/desktop/firefox/policies.json /etc/firefox/policies/policies.json
 
+# tmux, for the launcher's 2_Use_Terminal: closing its window leaves the shell
+# and its jobs (recon-all takes hours) running, and opening it again returns to
+# the same screen. Placed this late so that it rebuilds only the last layers.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends tmux && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+COPY build/desktop/tmux.conf /etc/tmux.conf
+
 # Set final permissions
 RUN chmod +x /usr/local/bin/entrypoint.sh && \
     chmod +x /usr/local/bin/startup.sh

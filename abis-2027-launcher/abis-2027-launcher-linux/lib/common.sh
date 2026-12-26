@@ -50,7 +50,8 @@ PLATFORM="linux/amd64"
 VNC_PASSWORD="lin4neuro"
 VNC_URL="http://127.0.0.1:${HOST_PORT}/vnc.html?resize=scale&autoconnect=1&password=${VNC_PASSWORD}"
 
-MIN_FREE_DISK_GB=100     # free space on /
+MIN_FREE_DISK_GB=100     # free space on /, before the download
+MIN_FREE_DISK_AFTER_GB=20 # the same once the image is there (only a warning)
 MIN_MEMORY_GB=8          # Docker uses the host's memory directly
 MIN_DOCKER_DISK_GB=60    # free space where Docker keeps its images
 
@@ -309,7 +310,13 @@ old_image_ids() {
   { docker images -a "$IMAGE_REPO" --no-trunc --format '{{.ID}}' 2>/dev/null
     remembered_image_ids; } | sort -u |
     while IFS= read -r _id; do
-      [ -n "$_id" ] && [ "$_id" != "$_cur" ] && printf '%s\n' "$_id"
+      [ -n "$_id" ] || continue
+      [ "$_id" = "$_cur" ] && continue
+      # Only names from other repositories: the user tagged it to keep it.
+      # (overlay2 still lists it, because its digest has our repository name.)
+      case " $(docker image inspect -f '{{range .RepoTags}}{{.}} {{end}}' "$_id" 2>/dev/null)" in
+        " "|*" ${IMAGE_REPO}:"*) printf '%s\n' "$_id" ;;
+      esac
     done
   return 0
 }

@@ -75,9 +75,6 @@ if [ -n "$DF_LINE" ]; then
   AVAIL_GB=$((AVAIL_KB / 1024 / 1024))
   SIZE_GB=$((SIZE_KB / 1024 / 1024))
   add_line "  起動ディスク : 空き ${AVAIL_GB} GB / 全体 ${SIZE_GB} GB"
-  if [ "$AVAIL_GB" -lt "$MIN_FREE_DISK_GB" ]; then
-    add_problem "起動ディスクの空きが ${AVAIL_GB} GB しかありません。${MIN_FREE_DISK_GB} GB 以上必要です (イメージだけで約 ${IMAGE_DISK_GB} GB 使います)。"
-  fi
 else
   add_line "  (ディスク情報を取得できませんでした)"
 fi
@@ -205,8 +202,9 @@ else
       VM_AVAIL_GB=$(( $(printf '%s' "$VM_DF" | awk '{print $4}') / 1024 / 1024 ))
       VM_SIZE_GB=$(( $(printf '%s' "$VM_DF" | awk '{print $2}') / 1024 / 1024 ))
       add_line "    空き ${VM_AVAIL_GB} GB / 全体 ${VM_SIZE_GB} GB"
-      if [ "$VM_AVAIL_GB" -lt "$MIN_DOCKER_DISK_GB" ]; then
-        add_problem "Docker が使える空き容量が ${VM_AVAIL_GB} GB しかありません。イメージに約 ${IMAGE_DISK_GB} GB 必要です。Docker Desktop の Settings -> Resources で仮想ディスクの上限を増やすか、'docker system prune -a' で空けてください。"
+      # Only before the download: afterwards the image is already in there.
+      if ! test_image_exists && [ "$VM_AVAIL_GB" -lt "$MIN_DOCKER_DISK_GB" ]; then
+        add_problem "Docker が使える空き容量が ${VM_AVAIL_GB} GB しかありません。イメージに約 ${IMAGE_DISK_GB} GB 必要です。Docker Desktop の Settings -> Resources で仮想ディスクの上限を増やすか、Images 画面で使わないイメージを選んで削除してください。"
       fi
     else
       add_line "    (測定できませんでした。ネットワークに接続していないか、Docker が小さなテスト用イメージを取得できません)"
@@ -230,6 +228,20 @@ else
   fi
 fi
 add_line ""
+
+# ---------------------------------------------------------------------------
+# Disk space, judged here because only a running Docker can tell whether the
+# image is already downloaded: then the 100 GB for it are no longer needed.
+# ---------------------------------------------------------------------------
+if [ -n "${AVAIL_GB:-}" ]; then
+  if test_image_exists; then
+    if [ "$AVAIL_GB" -lt "$MIN_FREE_DISK_AFTER_GB" ]; then
+      add_warning "起動ディスクの空きが ${AVAIL_GB} GB しかありません。解析の結果を保存するため、${MIN_FREE_DISK_AFTER_GB} GB 以上空けておくことをおすすめします。"
+    fi
+  elif [ "$AVAIL_GB" -lt "$MIN_FREE_DISK_GB" ]; then
+    add_problem "起動ディスクの空きが ${AVAIL_GB} GB しかありません。${MIN_FREE_DISK_GB} GB 以上必要です (イメージだけで約 ${IMAGE_DISK_GB} GB 使います)。"
+  fi
+fi
 
 # ---------------------------------------------------------------------------
 # Summary

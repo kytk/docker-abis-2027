@@ -56,14 +56,12 @@ Add-Line ''
 # Disk space on the system drive
 # ---------------------------------------------------------------------------
 Add-Line '[ディスク空き容量]'
+$freeGB = $null
 try {
     $sysDrive = ($env:SystemDrive).TrimEnd(':')
     $vol = Get-Volume -DriveLetter $sysDrive -ErrorAction Stop
     $freeGB = [math]::Round($vol.SizeRemaining / 1GB, 1)
     Add-Line ("  {0} ドライブ  : 空き {1} GB / 全体 {2} GB" -f $sysDrive, $freeGB, [math]::Round($vol.Size / 1GB, 1))
-    if ($freeGB -lt $Script:MinFreeDiskGB) {
-        Add-Problem ("{0} ドライブの空きが {1} GB しかありません。{2} GB 以上必要です (イメージだけで約 {3} GB 使います)。" -f $sysDrive, $freeGB, $Script:MinFreeDiskGB, $Script:ImageDiskGB)
-    }
 } catch {
     Add-Line '  (ディスク情報を取得できませんでした)'
 }
@@ -260,8 +258,9 @@ Docker が起動していません。
                 $availGB = [math]::Round([double]$cols[3] / 1MB, 1)   # df -P reports 1K blocks
                 $sizeGB  = [math]::Round([double]$cols[1] / 1MB, 1)
                 Add-Line ("    空き {0} GB / 全体 {1} GB" -f $availGB, $sizeGB)
-                if ($availGB -lt $Script:MinDockerDiskGB) {
-                    Add-Problem ("Docker が使える空き容量が {0} GB しかありません。イメージに約 {1} GB 必要です。Docker Desktop の Settings -> Resources で仮想ディスクの上限を増やすか、'docker system prune -a' で空けてください。" -f $availGB, $Script:ImageDiskGB)
+                # Only before the download: afterwards the image is already in there.
+                if (-not (Test-ImageExists) -and $availGB -lt $Script:MinDockerDiskGB) {
+                    Add-Problem ("Docker が使える空き容量が {0} GB しかありません。イメージに約 {1} GB 必要です。Docker Desktop の Settings -> Resources で仮想ディスクの上限を増やすか、Images 画面で使わないイメージを選んで削除してください。" -f $availGB, $Script:ImageDiskGB)
                 }
             }
         } else {
@@ -286,6 +285,20 @@ Docker が起動していません。
     }
 }
 Add-Line ''
+
+# ---------------------------------------------------------------------------
+# Disk space, judged here because only a running Docker can tell whether the
+# image is already downloaded: then the 100 GB for it are no longer needed.
+# ---------------------------------------------------------------------------
+if ($null -ne $freeGB) {
+    if ((Test-DockerInstalled) -and (Test-ImageExists)) {
+        if ($freeGB -lt $Script:MinFreeDiskAfterGB) {
+            Add-Warning ("{0} ドライブの空きが {1} GB しかありません。解析の結果を保存するため、{2} GB 以上空けておくことをおすすめします。" -f $sysDrive, $freeGB, $Script:MinFreeDiskAfterGB)
+        }
+    } elseif ($freeGB -lt $Script:MinFreeDiskGB) {
+        Add-Problem ("{0} ドライブの空きが {1} GB しかありません。{2} GB 以上必要です (イメージだけで約 {3} GB 使います)。" -f $sysDrive, $freeGB, $Script:MinFreeDiskGB, $Script:ImageDiskGB)
+    }
+}
 
 # ---------------------------------------------------------------------------
 # Summary

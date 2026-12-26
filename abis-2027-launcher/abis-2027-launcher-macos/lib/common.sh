@@ -66,7 +66,8 @@ VNC_URL="http://127.0.0.1:${HOST_PORT}/vnc.html?resize=scale&autoconnect=1&passw
 # Minimum requirements checked by 0_Check_Environment. The memory assigned to
 # the Docker VM is checked against MIN_DOCKER_MEMORY_GB, or against
 # docker_memory_target_gb below where that is lower (RAM under 16 GB).
-MIN_FREE_DISK_GB=100     # free space on the startup disk
+MIN_FREE_DISK_GB=100     # free space on the startup disk, before the download
+MIN_FREE_DISK_AFTER_GB=20 # the same once the image is there (only a warning)
 MIN_DOCKER_MEMORY_GB=8   # enough for the tutorial; more is not needed
 MIN_DOCKER_DISK_GB=60    # space available inside the Docker VM
 
@@ -314,7 +315,13 @@ old_image_ids() {
   { docker images -a "$IMAGE_REPO" --no-trunc --format '{{.ID}}' 2>/dev/null
     remembered_image_ids; } | sort -u |
     while IFS= read -r _id; do
-      [ -n "$_id" ] && [ "$_id" != "$_cur" ] && printf '%s\n' "$_id"
+      [ -n "$_id" ] || continue
+      [ "$_id" = "$_cur" ] && continue
+      # Only names from other repositories: the user tagged it to keep it.
+      # (overlay2 still lists it, because its digest has our repository name.)
+      case " $(docker image inspect -f '{{range .RepoTags}}{{.}} {{end}}' "$_id" 2>/dev/null)" in
+        " "|*" ${IMAGE_REPO}:"*) printf '%s\n' "$_id" ;;
+      esac
     done
   return 0
 }

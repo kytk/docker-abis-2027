@@ -72,7 +72,8 @@ $Script:VncUrl      = 'http://127.0.0.1:{0}/vnc.html?resize=scale&autoconnect=1&
 # Minimum requirements checked by 0_Check_Environment. The memory assigned to
 # the Docker VM is checked against MinDockerMemoryGB, or against
 # Get-WslMemoryTargetGB below where that is lower (RAM under 16 GB).
-$Script:MinFreeDiskGB     = 100   # free space on the system drive
+$Script:MinFreeDiskGB     = 100   # free space on the system drive, before the download
+$Script:MinFreeDiskAfterGB = 20   # the same once the image is there (only a warning)
 $Script:MinDockerMemoryGB = 8     # enough for the tutorial; more is not needed
 $Script:MinDockerDiskGB   = 60    # space available inside the Docker VM
 
@@ -381,7 +382,13 @@ function Get-OldImageIds {
     $ids = @(docker images -a $Script:ImageRepo --no-trunc --format '{{.ID}}' 2>$null)
     $ids += @(Get-RememberedImageIds)
     return @($ids | ForEach-Object { $_.Trim() } |
-             Where-Object { $_ -and $_ -ne $cur } | Sort-Object -Unique)
+             Where-Object { $_ -and $_ -ne $cur } | Sort-Object -Unique |
+             Where-Object {
+                 # Only names from other repositories: the user tagged it to keep it.
+                 # (overlay2 still lists it, because its digest has our repository name.)
+                 $tags = @(docker image inspect -f '{{range .RepoTags}}{{println .}}{{end}}' $_ 2>$null | Where-Object { $_ })
+                 $tags.Count -eq 0 -or @($tags | Where-Object { $_.StartsWith("$($Script:ImageRepo):") }).Count -gt 0
+             })
 }
 
 # Tags of the older builds ('26.12', 'latest'); <none> skipped.

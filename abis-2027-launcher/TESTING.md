@@ -211,6 +211,29 @@
 - [ ] GPU 版で起動したコンテナで `eddy_cuda` や `bedpostx_gpu` が実際に GPU で動く
       （RTX 50 系は FSL の CUDA ビルドが対応しているかも確認）。
 
+## 2_Use_Terminal - 実機が必要
+
+- [x] Linux (2026-12-26、イメージ 27.01): 起動中に `brain`・共有フォルダで開き、
+      `日本語.txt` がそのまま表示され、`recon-all` / `fslmaths` / `fsleyes` に PATH が通り、
+      `DISPLAY=:1` に接続できる。`exit` してもコンテナは残る。シェルを開いたまま
+      `docker stop abis` すると「Lin4Neuro が終了したため」と出る。起動していないときは
+      2_Start を案内して終了コード 1。
+- [ ] Lin4Neuro が起動していないとき: 「先に 2_Start_Lin4Neuro を実行」と出て終わる
+      (Docker が止まっているときも同じ)。
+- [ ] 起動中: プロンプトが `brain@...:~/share` で、`which recon-all fslmaths` が desktop の端末と同じ結果になる。
+- [ ] `fsleyes &` の窓が noVNC のデスクトップに出る (`DISPLAY=:1`)。
+- [ ] GPU 版 (Linux) の起動中: シェルで `nvidia-smi` が GPU を表示する。
+- [ ] 同時に 2 つ開ける。`exit` で閉じても Lin4Neuro は止まらない。
+- [ ] シェルを開いたまま `3_Stop_Lin4Neuro`: シェルが終わり「Lin4Neuro が終了したため」と出る。
+- [ ] ウィンドウを閉じても、シェルの中のジョブがコンテナの中で動き続ける (Docker Desktop でも)。
+- [ ] Windows Terminal がある Windows 10: wt の新しいウィンドウで開き、元のコンソールは閉じる。
+- [ ] Windows Terminal がない Windows 10 (conhost): そのまま動く。Tab 補完・色・
+      Ctrl+C・ウィンドウサイズの変更 (`tput cols`) が効く。
+- [ ] Windows: 日本語のファイル名 (`touch 日本語.txt; ls`) と日本語の出力が化けない
+      (`chcp 65001`)。
+- [ ] Windows: ランチャーのフォルダのパスに空白・日本語があっても wt 経由で起動できる。
+- [ ] macOS: Terminal.app で開き、`exit` のあと「このウィンドウは閉じてかまいません」と出る。
+
 ## 両プラットフォーム共通
 
 - [ ] `2_Start_Lin4Neuro` を続けて 2 回実行する: 2 回目は 2 つ目のコンテナを作らず

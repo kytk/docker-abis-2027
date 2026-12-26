@@ -10,6 +10,8 @@ ABiS Lin4Neuro ランチャー (macOS)
   0_Check_Environment.command  講習の前に、Mac が条件を満たしているか確認する
   1_Download_Image.command     講習の前に、解析環境をダウンロードする (約 20 GB)
   2_Start_Lin4Neuro.command    講習のたびに、解析環境を起動する
+  2_Use_Terminal.command       解析環境の起動中に、コマンドで作業するための
+                               ターミナルを開く
   3_Stop_Lin4Neuro.command     講習のたびに、解析環境を終了する
   4_Configure_Docker.command   環境チェックで「メモリが足りない」「Rosetta が
                                使われていない」と出たときや、exFAT の外付け
@@ -18,6 +20,10 @@ ABiS Lin4Neuro ランチャー (macOS)
                                一度実行すると 1 つずつ元に戻せます)
 
   lib フォルダの中身は直接開かないでください。
+
+  2_Use_Terminal で開いたターミナルを閉じると、実行中のコマンドの画面には
+  戻れません。時間のかかる処理は次のように実行してください:
+      nohup <コマンド> > log.txt 2>&1 &
 
 ■ ランチャーを新しくするには
 

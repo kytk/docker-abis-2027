@@ -23,7 +23,11 @@ Docker Engine（`docker` コマンド）があらかじめ必要です。
    | `bash 1_Download_Image.sh` | 講習の前に、解析環境をダウンロードする（約 20 GB） |
    | `bash 2_Start_Lin4Neuro.sh [共有フォルダ]` | 講習のたびに、解析環境を起動する |
    | `bash 2_Start_Lin4Neuro_GPU.sh [共有フォルダ]` | NVIDIA の GPU を使えるようにして起動する |
+   | `bash 2_Use_Terminal.sh` | 解析環境の起動中に、コンテナの中のシェルを開く |
    | `bash 3_Stop_Lin4Neuro.sh` | 講習のたびに、解析環境を終了する |
+
+   `2_Use_Terminal` で開いたターミナルを閉じると、実行中のコマンドの画面には戻れません。
+   時間のかかる処理は `nohup <コマンド> > log.txt 2>&1 &` のように実行してください。
 
 ## GPU を使う場合
 

@@ -10,12 +10,18 @@ ABiS Lin4Neuro ランチャー (Windows)
   0_Check_Environment.bat  講習の前に、パソコンが条件を満たしているか確認する
   1_Download_Image.bat     講習の前に、解析環境をダウンロードする (約 20 GB)
   2_Start_Lin4Neuro.bat    講習のたびに、解析環境を起動する
+  2_Use_Terminal.bat       解析環境の起動中に、コマンドで作業するための
+                           ターミナルを開く
   3_Stop_Lin4Neuro.bat     講習のたびに、解析環境を終了する
   4_Configure_WSL.bat      環境チェックで「メモリが足りない」と出たときに、
                            Docker が使えるメモリを増やす
                            (もう一度実行すると元に戻せます)
 
   lib フォルダの中身は直接開かないでください。
+
+  2_Use_Terminal で開いたターミナルを閉じると、実行中のコマンドの画面には
+  戻れません。時間のかかる処理は次のように実行してください:
+      nohup <コマンド> > log.txt 2>&1 &
 
 ■ ランチャーを新しくするには
 

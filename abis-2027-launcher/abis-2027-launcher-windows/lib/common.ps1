@@ -40,6 +40,24 @@ $Script:ContainerPort  = 6080
 $Script:HostPort       = 6080
 $Script:ShmSize        = '4g'                  # the 64MB default is too small; 4g leaves room for Python multiprocessing, browsers, MATLAB Runtime
 
+# 2_Use_Terminal: user of the "docker exec" shell, and its environment.
+# DISPLAY is the container's X server (Xvnc :1), so that GUI programs started
+# from the shell appear on the noVNC desktop. The rest repeats what
+# build/init/supervisord.conf sets for the desktop session - keep in sync.
+# LANG / LC_COLLATE are also ENV in the image since 2026-12-26; they stay here
+# for participants with an older build, where the shell would run in the POSIX
+# locale and ls would show Japanese file names as '\346\227...'.
+$Script:TerminalUser    = 'brain'
+$Script:TerminalEnvArgs = @(
+    '-e', 'DISPLAY=:1',
+    '-e', 'LANG=en_US.UTF-8',
+    '-e', 'LC_COLLATE=C',
+    '-e', 'GTK_IM_MODULE=fcitx',
+    '-e', 'QT_IM_MODULE=fcitx',
+    '-e', 'XMODIFIERS=@im=fcitx',
+    '-e', 'SDL_IM_MODULE=fcitx'
+)
+
 # noVNC. The query parameters skip the settings gear, the Connect button and
 # the password prompt, so the desktop appears immediately.
 # 127.0.0.1 rather than localhost: localhost can resolve to ::1, which does not
@@ -715,6 +733,21 @@ function Open-Lin4Neuro {
 
     Start-Process $Script:VncUrl
     Write-Ok '既定のブラウザで開きました。'
+}
+
+# What to know before working in the 2_Use_Terminal shell. Printed just
+# before "docker exec".
+function Write-TerminalNotes {
+    Write-Ok ('Lin4Neuro のターミナルを開きます (ユーザー: {0})。' -f $Script:TerminalUser)
+    Write-Info ('最初のフォルダは共有フォルダ ({0}) です。' -f $Script:ContainerShare)
+    Write-Info 'fsleyes などの画面は、ブラウザの Lin4Neuro のデスクトップに表示されます。'
+    Write-Info '終了するときは exit と入力してください。Lin4Neuro は止まりません。'
+    Write-Host ''
+    Write-Warn 'このウィンドウを閉じると、実行中のコマンドの画面には戻れません。'
+    Write-Warn '時間のかかる処理は、ログに書き出しながら後ろで実行してください:'
+    Write-Info '    nohup <コマンド> > log.txt 2>&1 &'
+    Write-Info '進み具合は tail -f log.txt で確認できます (Ctrl+C で表示だけ終了)。'
+    Write-Host ''
 }
 
 # Show the tail of the container log. Used when start-up fails, so the

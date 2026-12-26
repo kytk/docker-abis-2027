@@ -14,11 +14,16 @@ ABiS Lin4Neuro ランチャー (Linux)
   bash 2_Start_Lin4Neuro_GPU.sh [共有フォルダ]
                                     NVIDIA の GPU を使えるようにして起動する
                                     (NVIDIA のドライバと NVIDIA Container Toolkit が必要)
+  bash 2_Use_Terminal.sh            解析環境の起動中に、コンテナの中のシェルを開く
   bash 3_Stop_Lin4Neuro.sh          講習のたびに、解析環境を終了する
 
   共有フォルダを省略すると、起動時に尋ねます。
   Docker Engine (docker コマンド) があらかじめ必要です。
   lib フォルダの中身は直接実行しないでください。
+
+  2_Use_Terminal で開いたターミナルを閉じると、実行中のコマンドの画面には
+  戻れません。時間のかかる処理は次のように実行してください:
+      nohup <コマンド> > log.txt 2>&1 &
 
 ■ ランチャーを新しくするには
 

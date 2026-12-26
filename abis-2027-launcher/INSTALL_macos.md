@@ -24,10 +24,14 @@ macOS のセキュリティ機能（Gatekeeper）によってランチャーを�
    | `0_Check_Environment.command` | 講習の前に、PC が条件を満たしているか確認する |
    | `1_Download_Image.command` | 講習の前に、解析環境をダウンロードする（約 20 GB） |
    | `2_Start_Lin4Neuro.command` | 講習のたびに、解析環境を起動する |
+   | `2_Use_Terminal.command` | 解析環境の起動中に、コマンドで作業するためのターミナルを開く |
    | `3_Stop_Lin4Neuro.command` | 講習のたびに、解析環境を終了する |
    | `4_Configure_Docker.command` | 環境チェックで「メモリが足りない」「Rosetta が使われていない」と出たときや、exFAT の外付けドライブでファイルが作れないときに、Docker の設定を項目ごとに変更する（変更した項目は、もう一度実行すると 1 つずつ元に戻せます） |
 
    ターミナルはもう閉じてかまいません。
+
+   `2_Use_Terminal` で開いたターミナルを閉じると、実行中のコマンドの画面には戻れません。
+   時間のかかる処理は `nohup <コマンド> > log.txt 2>&1 &` のように実行してください。
 
 **フォルダを見つけやすくするには**：Finder のサイドバーの「よく使う項目」に
 `abis-2027-launcher-macos` フォルダをドラッグしておくと便利です。

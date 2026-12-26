@@ -221,9 +221,9 @@ confirm_docker_ready() {
     if [ "${DOCKER_REQUIRED:-}" = "true" ]; then
       [ -t 0 ] || return 1
       write_info "このチェックには Docker が必要です。Docker を起動します (最大 $((DOCKER_START_TIMEOUT / 60)) 分ほどかかります)。"
-      printf '%s    Enter キーを押してください (続けて sudo のパスワードを聞かれます): %s' "$C_YELLOW" "$C_OFF"
+      printf '%s    Enter キーを押してください (続けて sudo のパスワードを聞かれることがあります): %s' "$C_YELLOW" "$C_OFF"
       read -r _reply || return 1
-    elif ! ask_yes_no "Docker を起動しますか? (sudo のパスワードを聞かれます)"; then
+    elif ! ask_yes_no "Docker を起動しますか? (sudo のパスワードを聞かれることがあります)"; then
       return 1
     fi
     if ! sudo systemctl start docker; then

@@ -330,11 +330,21 @@ abis_check_result.txt をチュートリアルのサポートに送ってくだ�
 } elseif ($warnings.Count -gt 0) {
     Exit-WithPause -Message 'チェックが終わりました (注意事項があります)。上の内容をご確認ください。' -Code 0
 } else {
+    if (Test-ImageExists) {
+        $nextStep = @"
+チュートリアル環境はダウンロード済みです。
+「2_Start_Lin4Neuro」で起動できます。
+"@
+    } else {
+        $nextStep = @"
+次の手順: 「1_Download_Image」を実行して、チュートリアル環境を
+ダウンロードしてください ($($Script:ImageSizeText)、$($Script:ImageTimeText))。
+"@
+    }
     Show-Dialog -Message @"
 このパソコンは必要な条件を満たしています。
 
-次の手順: 「1_Download_Image」を実行して、チュートリアル環境を
-ダウンロードしてください ($($Script:ImageSizeText)、$($Script:ImageTimeText))。
+$nextStep
 "@ | Out-Null
     Exit-WithPause -Message 'チェックが終わりました。' -Code 0
 }

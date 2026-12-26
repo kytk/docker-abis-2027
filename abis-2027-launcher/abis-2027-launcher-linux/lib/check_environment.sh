@@ -213,7 +213,12 @@ abis_check_result.txt をチュートリアルのチャットに送ってくだ�
 elif [ "$WARNINGS" -gt 0 ]; then
   finish "チェックが終わりました (注意事項があります)。上の内容をご確認ください。" 0
 else
-  write_block "次の手順: 「1_Download_Image.sh」を実行して、チュートリアル環境を
+  if test_image_exists; then
+    write_block "チュートリアル環境はダウンロード済みです。
+「2_Start_Lin4Neuro.sh」で起動できます。"
+  else
+    write_block "次の手順: 「1_Download_Image.sh」を実行して、チュートリアル環境を
 ダウンロードしてください (${IMAGE_SIZE_TEXT}、${IMAGE_TIME_TEXT})。"
+  fi
   finish "チェックが終わりました。" 0
 fi

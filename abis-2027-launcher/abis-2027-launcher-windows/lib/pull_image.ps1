@@ -206,10 +206,10 @@ if ($beforeId) {
         } else {
             Write-Warn '削除できませんでした。Lin4Neuro が起動中かもしれません。'
             Write-Info '「3_Stop_Lin4Neuro」で終了してから、Docker Desktop の Images 画面で'
-            Write-Info 'タグのないイメージ (<none> または <untagged> の行) を削除してください。'
+            Write-Info 'タグのないイメージ (<none> の行) を削除してください。'
         }
     } else {
-        Write-Info '前の版は Docker Desktop の Images 画面 (<none> または <untagged> の行) から削除できます。'
+        Write-Info '前の版は Docker Desktop の Images 画面 (<none> の行) から削除できます。'
     }
 }
 

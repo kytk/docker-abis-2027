@@ -44,9 +44,10 @@
 
 ## 修正後の再確認
 
-2026-12-26 の修正のうち、該当する OS の実機でまだ確認していないもの。
+2026-12-26 以降の修正のうち、該当する OS の実機でまだ確認していないもの。
 
-（いまはなし）
+- macOS: `4_Configure_Docker` のメニュー化（2026-12-27、`../LOG.md` 31 章）。下の macOS の
+  `4_Configure_Docker` の項目を確認する。
 
 ## 確認済み [auto]
 
@@ -200,16 +201,22 @@
 - [ ] `0_Check_Environment` の「[外付けドライブ]」に各ドライブの形式が出て、
       exFAT のドライブには【注意】が付く。
 - [ ] APFS の外付けドライブ上で `bet T1 T1_B -B` が通り、`._*` が作られない。
-- [ ] `4_Configure_Docker` の項目一覧（`choose from list`）が出て、⌘ クリックで
-      複数選べる。メモリ・スワップ・Rosetta は最初から選択済み、gRPC FUSE は未選択。
-      exFAT のドライブをつないでいると、gRPC FUSE の項目に「接続中: ...」と出る。
-- [ ] macOS 26.6 以降 + exFAT: gRPC FUSE だけを選ぶと `settings-store.json` の
+- [ ] `4_Configure_Docker` のメニューに「おすすめの設定にする」「メモリの量を変える」
+      「Rosetta を有効にする」「ファイル共有の方式を変える」「元の設定に戻す」が
+      常に出る。設定済みの項目には「設定済み」と出て、選ぶとその旨を表示してメニューに戻る。
+      「ファイル共有の方式を変える」には exFAT の説明が付き、exFAT のドライブを
+      つないでいると「接続中: ...」と出る。長い項目名が途中で切れずに読める。
+- [ ] 「メモリの量を変える」で量を選ぶと、その値が GUI と `docker info` に反映される。
+      続けて別の量に変えられる（元に戻す動作にはならない）。
+- [ ] macOS 26.6 以降 + exFAT: gRPC FUSE を選ぶと `settings-store.json` の
       `FileSharingTypeMac` が `grpcfuse` になり、Docker Desktop が再起動する。
       Settings → General の表示も gRPC FUSE になる。その後 `touch t; echo 1 > t` と
       `share_write_test.py` と `bet -B` が通る。
-- [ ] もう一度実行すると、変更した項目が「〜を元に戻す」として出る。1 つだけ選ぶと
-      その項目だけが戻り、ほかは変更されたまま。全部戻すと `~/.abis-docker-settings` が消える。
-- [ ] 項目一覧で「キャンセル」、または何も選ばずに「次へ」で、何も変わらない。
+- [ ] 「元の設定に戻す」で、ランチャーで変更した項目がすべて最初の値に戻り、
+      `~/.abis-docker-settings` が消える。
+- [ ] メニューの「キャンセル」で何も変わらずに終わる。次の画面の「戻る」でメニューに戻る。
+- [ ] 変更後の再起動で「反映されていない項目があります」が出ない（出たら、
+      `settings-store.json` の値と `docker info` のメモリを記録する）。
 - [ ] Apple Silicon: イメージがエミュレーションで動く。
       "Use Rosetta for x86_64/amd64 emulation" の有無で速度を記録する。
 - [ ] ダウンロード中ずっと `caffeinate` で Mac がスリープしない。
@@ -219,14 +226,13 @@
       で値が表示され、ファイルの内容（MemoryMiB、SwapMiB、UseVirtualizationFrameworkRosetta）と
       一致する。書き込み（`set`）は `4_Configure_Docker` で確認する。
 - [ ] Rosetta オフ・メモリがデフォルトの Apple Silicon Mac での
-      `4_Configure_Docker`: memory / swap / Rosetta の変更を提案し、Docker Desktop
+      `4_Configure_Docker` の「おすすめの設定にする」: memory / swap / Rosetta を変更し、Docker Desktop
       を終了して書き込み、再起動する。Settings -> Resources と General に新しい値が
       表示され、`docker info` がそのメモリを報告し、`0_Check_Environment` が警告
-      しなくなる。もう一度実行すると元に戻す選択肢だけが出て、実行後は GUI に
-      元の値が表示される。
+      しなくなる。「元の設定に戻す」の実行後は GUI に元の値が表示される。
 - [ ] `SwapMiB=4096` が受け付けられる（スライダーの最大値と想定）。8 GB の Mac で
       `MemoryMiB=8192` が受け付けられる。
-- [ ] Intel Mac: Rosetta の行は出ず、memory / swap のみ。
+- [ ] Intel Mac: Rosetta の項目は出ず、「おすすめ」は memory / swap のみ。
 - [ ] Docker Desktop を新規インストールした Mac で、仮想ディスク上限の既定値
       （`settings-store.json` の `DiskSizeMiB` と GUI の表示）を記録する。wiki
       （02_2_macOS_Docker.md「Docker Desktop の設定」）に書いた

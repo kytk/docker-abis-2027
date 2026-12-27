@@ -29,7 +29,7 @@ assets are. See "Before distributing" step 5.
 | `2_Use_Terminal` | while Lin4Neuro is running, for command-line work | `docker exec -it -u brain ... abis tmux -u new-session -A -D -s abis` in the share folder. Opening it again returns to the same screen. Refuses (and points to `2_Start_Lin4Neuro`) if the container is not running. |
 | `3_Stop_Lin4Neuro` | every session | `docker stop` (the container is removed by `--rm`), then offers to quit Docker Desktop. |
 | `4_Configure_WSL` (Windows) | when `0_Check_Environment` says the memory is too small | Shows `%USERPROFILE%\.wslconfig`, sets `memory` / `swap` in `[wsl2]`, restarts WSL. Run again to undo. |
-| `4_Configure_Docker` (macOS) | when `0_Check_Environment` says the memory is too small or Rosetta is off, or an exFAT share folder gives write errors | Lists `MemoryMiB`, `SwapMiB`, (Apple Silicon) `UseVirtualizationFrameworkRosetta` and `FileSharingTypeMac` = `grpcfuse` in a multi-select list; the participant picks which to change (the recommended ones are preselected, gRPC FUSE never), and Docker Desktop's `settings-store.json` is edited and Docker Desktop restarted. An item changed before is offered as "undo" instead, one by one. |
+| `4_Configure_Docker` (macOS) | when `0_Check_Environment` says the memory is too small or Rosetta is off, or an exFAT share folder gives write errors | Shows a fixed menu, one item per run: apply the recommended settings (memory, swap, Rosetta), choose the amount of memory, turn on Rosetta (Apple Silicon), choose VirtioFS / gRPC FUSE, or restore the original settings. Docker Desktop's `settings-store.json` is edited and Docker Desktop restarted. |
 | `9_Update_launcher` | when a new launcher is announced | Downloads the published archive, compares `VERSION.txt`, asks, and replaces the launcher files. Points to `1_Download_Image` if the image tag changed. |
 
 ## Design decisions
@@ -83,20 +83,20 @@ assets are. See "Before distributing" step 5.
   `4_Configure_Docker` edits
   `~/Library/Group Containers/group.com.docker/settings-store.json`
   (Docker Desktop 4.35+; key names checked on a real Mac on 2026-10-13):
-  `MemoryMiB` = the same target as on Windows, `SwapMiB` = 4096
+  `MemoryMiB` = the same target as on Windows (or an amount
+  chosen from a list, up to RAM - 4 GB from 16 GB of RAM), `SwapMiB` = 4096
   if smaller, and on Apple Silicon `UseVirtualizationFrameworkRosetta` =
   true - only when `UseVirtualizationFramework` is not false and Rosetta 2 is
   installed (`pgrep oahd`). `FileSharingTypeMac` = `grpcfuse` (default
-  `virtiofs`; key checked on a real Mac on 2026-12-20) is always offered but
-  never preselected: it is for participants whose exFAT share folder gives
+  `virtiofs`; key checked on a real Mac on 2026-12-20) is a menu item of its
+  own and not part of the recommended settings: it is for participants whose exFAT share folder gives
   write errors (on macOS 26.6 and later, VirtioFS cannot open an existing
   file on exFAT for writing - `../LOG.md` section 20); connected exFAT drives
-  are named next to it. Items are chosen in an AppleScript `choose from list`
-  (multiple selections). The value a key had before its first change is kept
-  as a `Key=value` line in `~/.abis-docker-settings` (`Key=` if absent); an
-  item with a saved line is offered as an undo, which restores the value and
-  drops the line, and the file is removed with its last line. This is an
-  internal file, not a documented interface, hence:
+  are named in that dialog. The menu is an AppleScript `choose from list`
+  (single selection) that always shows the same items: one that is already
+  set says so. Until 2026-12-27 such items were hidden and changed ones turned
+  into an undo, which tutors found confusing (`../LOG.md` section 31).
+  `settings-store.json` is an internal file, not a documented interface, hence:
   - only those keys are touched; the JSON is edited with
     `lib/docker_settings.js` through `osascript -l JavaScript` (part of every
     macOS - no jq or python3 needed), which keeps every other key and writes
@@ -105,10 +105,13 @@ assets are. See "Before distributing" step 5.
     them back on quit) and started again afterwards if it was running;
     refused while Lin4Neuro runs;
   - the original values of exactly the changed keys are saved to
-    `~/.abis-docker-settings` before writing; its presence means "changed by
-    the launcher", and a second run only offers to put those values back.
+    `~/.abis-docker-settings` before writing; a later change of the
+    same key does not touch the saved value. "Undo" in the menu restores all
+    of them at once and removes the file.
     Restoring the keys, rather than a copy of the whole file, keeps whatever
     Docker Desktop itself changed in the meantime.
+  - after the restart the settings and the engine's memory are read back, and
+    the participant is warned if Docker Desktop did not take the new values.
   The virtual disk size (`DiskSizeMiB`) is only reported, with advice to
   raise it in the GUI: shrinking it deletes every image, and whether an
   edited value is grown in place has not been tested.

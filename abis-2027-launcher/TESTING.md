@@ -46,10 +46,7 @@
 
 2026-12-26 以降の修正のうち、該当する OS の実機でまだ確認していないもの。
 
-- macOS: `4_Configure_Docker` のメニュー化（2026-12-27、`../LOG.md` 31 章）。下の macOS の
-  `4_Configure_Docker` の項目を確認する。
-- Windows: `4_Configure_WSL` のメニュー化（2026-12-27、`../LOG.md` 32 章）。下の Windows の
-  `4_Configure_WSL` の項目を確認する。
+（いまはなし）
 
 ## 確認済み [auto]
 

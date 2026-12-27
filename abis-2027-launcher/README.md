@@ -28,7 +28,7 @@ assets are. See "Before distributing" step 5.
 | `2_Start_Lin4Neuro` | every session | Docker check -> image check -> share folder dialog -> `docker run --rm` -> wait for HEALTHCHECK -> open noVNC. |
 | `2_Use_Terminal` | while Lin4Neuro is running, for command-line work | `docker exec -it -u brain ... abis tmux -u new-session -A -D -s abis` in the share folder. Opening it again returns to the same screen. Refuses (and points to `2_Start_Lin4Neuro`) if the container is not running. |
 | `3_Stop_Lin4Neuro` | every session | `docker stop` (the container is removed by `--rm`), then offers to quit Docker Desktop. |
-| `4_Configure_WSL` (Windows) | when `0_Check_Environment` says the memory is too small | Shows `%USERPROFILE%\.wslconfig`, sets `memory` / `swap` in `[wsl2]`, restarts WSL. Run again to undo. |
+| `4_Configure_WSL` (Windows) | when `0_Check_Environment` says the memory is too small | Shows a fixed menu, one item per run: apply the recommended settings (memory, swap), choose the amount of memory, or restore the original settings. Edits `[wsl2]` in `%USERPROFILE%\.wslconfig` and restarts WSL. |
 | `4_Configure_Docker` (macOS) | when `0_Check_Environment` says the memory is too small or Rosetta is off, or an exFAT share folder gives write errors | Shows a fixed menu, one item per run: apply the recommended settings (memory, swap, Rosetta), choose the amount of memory, turn on Rosetta (Apple Silicon), choose VirtioFS / gRPC FUSE, or restore the original settings. Docker Desktop's `settings-store.json` is edited and Docker Desktop restarted. |
 | `9_Update_launcher` | when a new launcher is announced | Downloads the published archive, compares `VERSION.txt`, asks, and replaces the launcher files. Points to `1_Download_Image` if the image tag changed. |
 
@@ -63,12 +63,13 @@ assets are. See "Before distributing" step 5.
   `4_Configure_WSL` sets `memory` to half of the RAM under 16 GB (the default,
   so Windows stays usable), otherwise RAM - 8 GB up to 32 GB
   (8 -> 4, 12 -> 6, 16 -> 8, 32 -> 24, 40+ -> 32), and `swap` to at least
-  8 GB. It never lowers either value and changes nothing else:
+  8 GB; neither is lowered by this recommended set. Another amount of memory
+  can be chosen from a list (from 16 GB of RAM, up to RAM - 4 GB). The menu
+  is the same as in `4_Configure_Docker` below:
   - every other line of an existing file is kept, and the participant's file
     is copied to `.wslconfig.abis-backup` once, before the first change;
-  - a marker comment in `[wsl2]` records that the launcher changed it; with
-    the marker present the script only offers to undo (restore the backup,
-    or delete the file if there was none);
+  - a marker comment in `[wsl2]` records that the launcher changed it; "undo" in
+    the menu restores the backup, or deletes the file if there was none;
   - the file is written as UTF-8 without BOM - PowerShell 5.1's `Out-File`
     would write UTF-16, which WSL cannot read;
   - the change needs `wsl --shutdown`, which also stops every other WSL

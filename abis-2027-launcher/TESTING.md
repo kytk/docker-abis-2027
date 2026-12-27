@@ -48,6 +48,8 @@
 
 - macOS: `4_Configure_Docker` のメニュー化（2026-12-27、`../LOG.md` 31 章）。下の macOS の
   `4_Configure_Docker` の項目を確認する。
+- Windows: `4_Configure_WSL` のメニュー化（2026-12-27、`../LOG.md` 32 章）。下の Windows の
+  `4_Configure_WSL` の項目を確認する。
 
 ## 確認済み [auto]
 
@@ -119,8 +121,11 @@
       memory 4 -> 4 / 6 -> 6 GB、swap 2 -> 8 / 3 -> 8 GB を提案し、ファイルを
       書き込み、WSL と Docker Desktop を再起動し、その後 `docker info` が約 4 / 6 GB
       と報告する。`0_Check_Environment` は RAM についてだけ警告し、Docker の
-      メモリについては警告しない。もう一度実行すると元に戻す選択肢だけが出て、
-      元に戻すとファイルが削除される。
+      メモリについては警告しない。「元の設定に戻す」でファイルが削除される。
+- [ ] `4_Configure_WSL` のメニューが 3 項目とも常に出て、文字やボタンが切れない
+      （画面の拡大率 150 % でも）。ウィンドウがコンソールの後ろに隠れない。
+- [ ] 「メモリの量を変える」で選んだ量が、再起動後の `docker info` に反映される。続けて
+      別の量に変えられ、「元の設定に戻す」で最初の `.wslconfig` に戻る。
 - [ ] 他の設定（例: `[boot] systemd=true`、`networkingMode=mirrored`）を含む既存の
       `.wslconfig` で同じことをする: それらの設定は残り、元に戻すと
       `.wslconfig.abis-backup` からバイト単位で復元される。

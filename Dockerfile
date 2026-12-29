@@ -2,11 +2,12 @@
 
 # Dockerfile for kytk/abis-2027 with Multi-Stage Build
 # Author: K. Nemoto
-# Date: 22 Dec 2026
+# Date: 30 Dec 2026
 # Description: This Dockerfile uses a multi-stage build to create a smaller,
 #              optimized container image for neuroimaging analysis.
 
 # Version history (the full entries, with the reasons, are in LOG.md):
+# 1.0.24: Use ADD for scripts under GitLab
 # 1.0.23: Full rebuild as kytk/abis-2027:27.01; Japanese input (fcitx5 + Mozc);
 #         Firefox policies; startup.sh 1.0.21; .profile copied from build/home
 # 1.0.22: Fix FreeSurferEnv.sh
@@ -511,6 +512,13 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends tmux && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 COPY build/desktop/tmux.conf /etc/tmux.conf
+
+# Update fs-scripts and kn-scripts (ADD checks GitLab at every build)
+ADD https://gitlab.com/kytk/fs-scripts.git /tmp/fs-scripts
+ADD https://gitlab.com/kytk/kn-scripts.git /tmp/kn-scripts
+RUN rm -rf /tmp/fs-scripts /tmp/kn-scripts && \
+    su brain -c "cd /home/brain/git/fs-scripts && git pull --ff-only && \
+                 cd /home/brain/git/kn-scripts && git pull --ff-only"
 
 # Set final permissions
 RUN chmod +x /usr/local/bin/entrypoint.sh && \
